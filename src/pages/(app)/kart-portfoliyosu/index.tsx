@@ -38,7 +38,6 @@ const CardPortfolioPage: React.FC = () => {
   const filters = useCardFilters();
   const chart = useChartPanel();
   const dashboard = usePortfolioDashboard({
-    snapshotMonth: filters.snapshotMonth,
     rangeFrom: filters.rangeFrom,
     rangeTo: filters.rangeTo,
     apiFilters: filters.apiFilters,

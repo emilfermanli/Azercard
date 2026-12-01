@@ -19,7 +19,6 @@ import type {
 import { formatCount, labelText, monthLabel, shiftMonth, trendFromBool } from '../_utils';
 
 type DashboardArgs = {
-  snapshotMonth: string | undefined;
   rangeFrom: string | undefined;
   rangeTo: string | undefined;
   apiFilters: CardApiFilters;
@@ -44,7 +43,6 @@ type DashboardData = {
 };
 
 export function usePortfolioDashboard({
-  snapshotMonth,
   rangeFrom,
   rangeTo,
   apiFilters,
@@ -54,19 +52,24 @@ export function usePortfolioDashboard({
   chartOpen,
   rightPanelMode,
 }: DashboardArgs): DashboardData {
-  // Əvvəlki ay — kartlardakı ↑↓ ox işarəsi (mom) üçün.
-  const prevMonth = snapshotMonth ? shiftMonth(snapshotMonth, -1) : undefined;
-
-  // Yuxarı kartlar (top-cards) — seçilmiş bölgü (dimension) üzrə, tək ay.
+  // Yuxarı kartlar (top-cards) — tam aralıq; backend son mövcud ayı seçir.
   const { data: topData } = useGetCardTopCardsQuery(
     {
-      FromMonth: snapshotMonth ?? '',
-      ToMonth: snapshotMonth ?? '',
+      FromMonth: rangeFrom ?? '',
+      ToMonth: rangeTo ?? '',
       dimension: cardDimension,
       ...apiFilters,
     },
-    { skip: !snapshotMonth }
+    { skip: !rangeFrom || !rangeTo }
   );
+
+  // Həll olunmuş son mövcud ay və ondan dərhal əvvəlki ay (MoM müqayisəsi + trend üçün).
+  const resolvedSnapshotMonth = topData?.[0]?.snapshotMonth
+    ? `${topData[0].snapshotMonth.slice(0, 7)}-01T00:00:00`
+    : undefined;
+  const prevMonth = resolvedSnapshotMonth
+    ? shiftMonth(resolvedSnapshotMonth, -1)
+    : undefined;
 
   // Əvvəlki ay — eyni bölgü ilə (mom müqayisəsi).
   const { data: prevTopData } = useGetCardTopCardsQuery(
@@ -79,15 +82,15 @@ export function usePortfolioDashboard({
     { skip: !prevMonth }
   );
 
-  // Donut (pay-chart) — seçilmiş bölgü üzrə; yalnız panel açıq və "Pay" rejimində.
+  // Donut (pay-chart) — tam aralıq; backend son mövcud ayı seçir.
   const { data: payData } = useGetCardPayChartQuery(
     {
       Dimension: cardDimension,
-      FromMonth: snapshotMonth ?? '',
-      ToMonth: snapshotMonth ?? '',
+      FromMonth: rangeFrom ?? '',
+      ToMonth: rangeTo ?? '',
       ...apiFilters,
     },
-    { skip: !snapshotMonth || !chartOpen || rightPanelMode !== 'share' }
+    { skip: !rangeFrom || !rangeTo || !chartOpen || rightPanelMode !== 'share' }
   );
 
   const debouncedXyDims = useDebouncedValue(`${xDimension}|${yDimension}`, 150);
@@ -96,7 +99,7 @@ export function usePortfolioDashboard({
     CardDimension,
   ];
 
-  // Matris (xy-chart) — tam tarix aralığı.
+  // Matris (xy-chart) — tam tarix aralığı; backend son mövcud ayı seçir.
   const {
     data: xyData,
     isLoading: isMatrixLoading,
@@ -114,8 +117,8 @@ export function usePortfolioDashboard({
 
   // Trend — seçilmiş bölgünün ən böyük dəyəri üzrə son 6 ay (panel açıq + "Trend").
   const trendDimValue = topData?.[0]?.paymentScheme ?? '';
-  const trendFrom = snapshotMonth
-    ? shiftMonth(snapshotMonth, -(TREND_MONTH_COUNT - 1))
+  const trendFrom = resolvedSnapshotMonth
+    ? shiftMonth(resolvedSnapshotMonth, -(TREND_MONTH_COUNT - 1))
     : undefined;
   const { data: trendData } = useGetCardTrendQuery(
     {
@@ -123,12 +126,12 @@ export function usePortfolioDashboard({
       DimValues: trendDimValue ? [trendDimValue] : [],
       Granularity: 'month',
       FromMonth: trendFrom ?? '',
-      ToMonth: snapshotMonth ?? '',
+      ToMonth: resolvedSnapshotMonth ?? '',
       ...apiFilters,
     },
     {
       skip:
-        !snapshotMonth ||
+        !resolvedSnapshotMonth ||
         !trendFrom ||
         !trendDimValue ||
         !chartOpen ||
@@ -202,12 +205,15 @@ export function usePortfolioDashboard({
   const trendChartData = useMemo<TrendDatum[]>(
     () =>
       (trendData?.series?.[0]?.points ?? [])
-        .filter((point) => !point.isForecast && (!snapshotMonth || point.period <= snapshotMonth))
+        .filter(
+          (point) =>
+            !point.isForecast && (!resolvedSnapshotMonth || point.period <= resolvedSnapshotMonth)
+        )
         .map((point) => ({
           label: monthLabel(point.period),
           total: point.count,
         })),
-    [trendData, snapshotMonth]
+    [trendData, resolvedSnapshotMonth]
   );
 
   return {

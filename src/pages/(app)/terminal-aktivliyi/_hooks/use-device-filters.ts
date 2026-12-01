@@ -11,7 +11,7 @@ import {
   type ShareDimensionValue,
 } from '../_constants';
 import type { SelectOption } from '../_types';
-import { shiftMonth, toDateInput, toDateTime, toReportMonth } from '../_utils';
+import { toDateInput, toDateTime } from '../_utils';
 
 function toOptions(values: string[] = []): SelectOption[] {
   const seen = new Set<string>();
@@ -68,10 +68,6 @@ export function useDeviceFilters() {
   const effectiveDateTo = dateToInput || latestInput;
   const xyDateFrom = effectiveDateFrom ? toDateTime(effectiveDateFrom) : undefined;
   const xyDateTo = effectiveDateTo ? toDateTime(effectiveDateTo) : undefined;
-
-  // Cəmi, kartlar və trend — matrisin Son tarixinin ayı.
-  const reportMonth = effectiveDateTo ? toReportMonth(effectiveDateTo) : undefined;
-  const prevMonth = reportMonth ? shiftMonth(reportMonth, -1) : undefined;
 
   // Matris (xy-analysis) üçün filtrlər — çox seçimli massivlər (boşları atılır).
   const queryFilters = useMemo<DeviceBaseFilters>(
@@ -182,8 +178,6 @@ export function useDeviceFilters() {
 
   return {
     // data layer
-    reportMonth,
-    prevMonth,
     xyDateFrom,
     xyDateTo,
     queryFilters,

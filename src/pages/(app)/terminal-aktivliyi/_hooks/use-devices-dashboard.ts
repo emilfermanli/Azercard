@@ -64,20 +64,7 @@ export function useDevicesDashboard({
   // share endpointinin `dimension`-ı (UI camelCase → API snake_case).
   const dimension = SHARE_DIMENSION_API[shareDimension];
 
-  // Əvvəlki bərabər uzunluqlu dövr (kartlardakı ↑↓ müqayisəsi üçün).
-  const prevRange = useMemo(() => {
-    if (!xyDateFrom || !xyDateTo) return null;
-    const fromYM = xyDateFrom.slice(0, 7); // "YYYY-MM"
-    const toYM = xyDateTo.slice(0, 7);
-    const [fromYear, fromMonth] = fromYM.split('-').map(Number);
-    const [toYear, toMonth] = toYM.split('-').map(Number);
-    const count = (toYear - fromYear) * 12 + (toMonth - fromMonth) + 1;
-    if (count < 1) return null;
-    const fromFirst = `${fromYM}-01T00:00:00`;
-    return { from: shiftMonth(fromFirst, -count), to: shiftMonth(fromFirst, -1) };
-  }, [xyDateFrom, xyDateTo]);
-
-  // Cəmi + kartlar — /share (seçilmiş tarix aralığı + filtrlər + bölgü).
+  // Cəmi + kartlar — /share (seçilmiş tarix aralığı + filtrlər + bölgü; backend son mövcud ayı seçir).
   const { data: shareData } = useGetDevicesShareQuery(
     {
       dateFrom: xyDateFrom ?? '',
@@ -88,15 +75,23 @@ export function useDevicesDashboard({
     { skip: !xyDateFrom || !xyDateTo }
   );
 
-  // Əvvəlki dövr — kartlardakı ↑↓ ox işarəsi (mom) üçün ikinci sorğu.
+  // Həll olunmuş son mövcud aydan dərhal əvvəlki tək ay (kartlardakı ↑↓ MoM müqayisəsi üçün).
+  const resolvedSnapshotMonth = shareData?.[0]?.snapshotMonth;
+  const prevMonth = useMemo(() => {
+    if (!resolvedSnapshotMonth) return null;
+    const monthStart = `${resolvedSnapshotMonth.slice(0, 7)}-01T00:00:00`;
+    return shiftMonth(monthStart, -1);
+  }, [resolvedSnapshotMonth]);
+
+  // Əvvəlki ay — kartlardakı ↑↓ ox işarəsi (MoM) üçün tək ay sorğusu.
   const { data: prevShareData } = useGetDevicesShareQuery(
     {
-      dateFrom: prevRange?.from ?? '',
-      dateTo: prevRange?.to ?? '',
+      dateFrom: prevMonth ?? '',
+      dateTo: prevMonth ?? '',
       dimension,
       ...queryFilters,
     },
-    { skip: !prevRange }
+    { skip: !prevMonth }
   );
 
   const debouncedXyDims = useDebouncedValue(`${xDimension}|${yDimension}`, 150);
@@ -153,6 +148,7 @@ export function useDevicesDashboard({
       dateFrom: xyDateFrom ?? '',
       dateTo: xyDateTo ?? '',
       dimension: 'retail_category',
+      ...queryFilters,
     },
     { skip: !xyDateFrom || !xyDateTo || !chartOpen || rightPanelMode !== 'trend' }
   );

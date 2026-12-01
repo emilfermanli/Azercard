@@ -37,8 +37,8 @@ export type DeviceXyArgs = DeviceBaseFilters & {
   yDimension: DeviceDimension;
 };
 
-/** trend — tarix aralığı + ölçü üzrə seriya qaytarır (bank/region/mcc qəbul etmir). */
-export type DeviceTrendArgs = {
+/** trend — tarix aralığı + ölçü + filtrlər üzrə seriya qaytarır. */
+export type DeviceTrendArgs = DeviceBaseFilters & {
   dateFrom: string;
   dateTo: string;
   dimension?: DeviceDimension;
@@ -135,6 +135,7 @@ export type DeviceShareItem = {
   dimensionValue: string;
   totalDevices: number;
   sharePct: number;
+  snapshotMonth?: string | null;
 };
 
 /** xy-analysis massiv qaytarır (səhifələnmir). momDiff/momPctChange null ola bilər. */

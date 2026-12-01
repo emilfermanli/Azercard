@@ -68,6 +68,7 @@ export type CardTopCardItem = {
   paymentScheme: string;
   totalCards: number;
   sharePercent: number;
+  snapshotMonth?: string | null;
 };
 
 export type CardPayChartItem = {

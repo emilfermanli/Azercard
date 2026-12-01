@@ -56,11 +56,9 @@ export function useCardFilters() {
 
   const effectiveFrom = dateFromInput || latestInput;
   const effectiveTo = dateToInput || latestInput;
-  // Matris (xy-chart) üçün tam aralıq.
+  // Tam aralıq — backend bütün sorğularda bu aralıqdakı son mövcud ayı seçir.
   const rangeFrom = effectiveFrom ? toReportMonth(effectiveFrom) : undefined;
   const rangeTo = effectiveTo ? toReportMonth(effectiveTo) : undefined;
-  // Cəmi/kartlar/donut üçün tək ay = aralığın sonu.
-  const snapshotMonth = rangeTo;
 
   const apiFilters = useMemo<CardApiFilters>(() => {
     const out: CardApiFilters = {};
@@ -147,7 +145,6 @@ export function useCardFilters() {
 
   return {
     // data layer
-    snapshotMonth,
     rangeFrom,
     rangeTo,
     apiFilters,

@@ -448,6 +448,23 @@ const WorldmapPage: React.FC = () => {
     ...(targetLongitudeNumber != null ? { TargetLongitude: targetLongitudeNumber } : {}),
     ...activeExtraParams,
   });
+  const hasHeatmapFullFilterOverride = Boolean(
+    endDate ||
+      sourceCountry ||
+      sourceCountryCategory ||
+      targetCountry ||
+      targetCountryCategory ||
+      paymentSystem ||
+      isIssuing != null ||
+      isAcquiring != null ||
+      totalAmountNumber != null ||
+      totalCountNumber != null ||
+      sourceLatitudeNumber != null ||
+      sourceLongitudeNumber != null ||
+      targetLatitudeNumber != null ||
+      targetLongitudeNumber != null ||
+      Object.keys(activeExtraParams).length > 0
+  );
   const {
     data: heatmapData,
     isError: isHeatmapError,
@@ -457,7 +474,7 @@ const WorldmapPage: React.FC = () => {
       ...(bankId ? { bankName: bankId } : {}),
       ...(startDate ? { month: startDate } : {}),
     },
-    { skip: mapMode !== 'heatmap' }
+    { skip: mapMode !== 'heatmap' || hasHeatmapFullFilterOverride }
   );
   const rows = useMemo(() => data?.items ?? [], [data?.items]);
 
@@ -733,8 +750,11 @@ const WorldmapPage: React.FC = () => {
 
   const heatmapPoints = useMemo(() => {
     if (mapMode !== 'heatmap') return [];
+    if (hasHeatmapFullFilterOverride) {
+      return normalizeHeatmapResponse(undefined, mapData.countryPoints);
+    }
     return normalizeHeatmapResponse(heatmapData, mapData.countryPoints);
-  }, [heatmapData, mapData.countryPoints, mapMode]);
+  }, [hasHeatmapFullFilterOverride, heatmapData, mapData.countryPoints, mapMode]);
 
   const clusteredHeatmapPoints = useMemo<ClusteredHeatmapPoint[]>(() => {
     if (mapMode !== 'heatmap') return [];

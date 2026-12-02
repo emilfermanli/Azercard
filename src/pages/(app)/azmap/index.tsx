@@ -284,6 +284,9 @@ const AzmapPage: React.FC = () => {
     ...(endDate ? { EndDate: endDate } : {}),
     ...activeExtraParams,
   });
+  const hasHeatmapFullFilterOverride = Boolean(
+    sourceCityClean || endDate || Object.keys(activeExtraParams).length > 0
+  );
   const {
     data: heatmapData,
     isError: isHeatmapError,
@@ -294,7 +297,7 @@ const AzmapPage: React.FC = () => {
       ...(sourceCity ? { sourceCity } : {}),
       ...(startDate ? { month: startDate } : {}),
     },
-    { skip: mapMode !== 'heatmap' }
+    { skip: mapMode !== 'heatmap' || hasHeatmapFullFilterOverride }
   );
   const rows = data?.items ?? [];
 
@@ -379,8 +382,9 @@ const AzmapPage: React.FC = () => {
 
   const heatmapPoints = useMemo(() => {
     if (mapMode !== 'heatmap') return [];
+    if (hasHeatmapFullFilterOverride) return buildCityPoints(rows);
     return buildCityPoints(heatmapData?.length ? heatmapData : rows);
-  }, [heatmapData, mapMode, rows]);
+  }, [hasHeatmapFullFilterOverride, heatmapData, mapMode, rows]);
 
   const clusteredHeatmapPoints = useMemo<ClusteredCityPoint[]>(() => {
     if (mapMode !== 'heatmap') return [];

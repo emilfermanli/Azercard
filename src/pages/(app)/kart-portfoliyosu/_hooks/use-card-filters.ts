@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { useGetCardFilterOptionsQuery } from '@/services/cards.service';
 import type { CardApiFilters, CardDimension } from '@/types/cards.type';
+import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
 import {
   CARD_DIMENSION_DEFAULT,
   DIMENSION_TABS,
@@ -9,7 +10,7 @@ import {
   type CardFilterKey,
 } from '../_constants';
 import type { SelectOption } from '../_types';
-import { toDateInput, toReportMonth } from '../_utils';
+import { toReportMonth } from '../_utils';
 
 type FilterValues = Record<CardFilterKey, string[]>;
 
@@ -36,7 +37,12 @@ function toOptions(values: string[] = []): SelectOption[] {
  */
 export function useCardFilters() {
   const { data: filterOptions } = useGetCardFilterOptionsQuery();
-  const latestInput = toDateInput(filterOptions?.maxMonth);
+  const defaultRange = useMemo(
+    () => getLast12CompletedMonthsRange(filterOptions?.maxMonth),
+    [filterOptions?.maxMonth]
+  );
+  const defaultFromInput = defaultRange.dateFrom;
+  const defaultToInput = defaultRange.dateTo;
 
   const [isOpen, setOpen] = useState(false);
   const [applied, setApplied] = useState<FilterValues>(EMPTY_FILTERS);
@@ -48,14 +54,14 @@ export function useCardFilters() {
   const [draftCardDimension, setDraftCardDimension] =
     useState<CardDimension>(CARD_DIMENSION_DEFAULT);
 
-  // Tarix aralığı — boş = ən son ay.
+  // Tarix aralığı — boş = son 12 tamamlanmış ay.
   const [dateFromInput, setDateFromInput] = useState('');
   const [dateToInput, setDateToInput] = useState('');
   const [draftDateFromInput, setDraftDateFromInput] = useState('');
   const [draftDateToInput, setDraftDateToInput] = useState('');
 
-  const effectiveFrom = dateFromInput || latestInput;
-  const effectiveTo = dateToInput || latestInput;
+  const effectiveFrom = dateFromInput || defaultFromInput;
+  const effectiveTo = dateToInput || defaultToInput;
   // Tam aralıq — backend bütün sorğularda bu aralıqdakı son mövcud ayı seçir.
   const rangeFrom = effectiveFrom ? toReportMonth(effectiveFrom) : undefined;
   const rangeTo = effectiveTo ? toReportMonth(effectiveTo) : undefined;
@@ -99,7 +105,7 @@ export function useCardFilters() {
     dimensionOptions.find((o) => o.value === draftCardDimension) ?? null;
 
   const isCustomRange = (from: string, to: string) =>
-    Boolean((from && from !== latestInput) || (to && to !== latestInput));
+    Boolean((from && from !== defaultFromInput) || (to && to !== defaultToInput));
 
   const anyApplied = FILTER_FIELDS.some((field) => applied[field.key].length);
   const anyDraft = FILTER_FIELDS.some((field) => draft[field.key].length);
@@ -118,16 +124,24 @@ export function useCardFilters() {
     if (isOpen) {
       setDraft(applied);
       setDraftCardDimension(cardDimension);
-      setDraftDateFromInput(dateFromInput || latestInput);
-      setDraftDateToInput(dateToInput || latestInput);
+      setDraftDateFromInput(dateFromInput || defaultFromInput);
+      setDraftDateToInput(dateToInput || defaultToInput);
     }
-  }, [isOpen, applied, cardDimension, dateFromInput, dateToInput, latestInput]);
+  }, [
+    isOpen,
+    applied,
+    cardDimension,
+    dateFromInput,
+    dateToInput,
+    defaultFromInput,
+    defaultToInput,
+  ]);
 
   const apply = () => {
     setApplied(draft);
     setCardDimension(draftCardDimension);
-    setDateFromInput(draftDateFromInput !== latestInput ? draftDateFromInput : '');
-    setDateToInput(draftDateToInput !== latestInput ? draftDateToInput : '');
+    setDateFromInput(draftDateFromInput !== defaultFromInput ? draftDateFromInput : '');
+    setDateToInput(draftDateToInput !== defaultToInput ? draftDateToInput : '');
     setOpen(false);
   };
 
@@ -138,8 +152,8 @@ export function useCardFilters() {
     setDraftCardDimension(CARD_DIMENSION_DEFAULT);
     setDateFromInput('');
     setDateToInput('');
-    setDraftDateFromInput(latestInput);
-    setDraftDateToInput(latestInput);
+    setDraftDateFromInput(defaultFromInput);
+    setDraftDateToInput(defaultToInput);
     setOpen(false);
   };
 

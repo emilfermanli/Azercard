@@ -16,13 +16,36 @@ export const METRIC_API_CATEGORY: Record<Metric, string> = {
   average: 'Average',
 };
 
-// Məbləğ vahidi — yalnız monetar göstəricilərə (dövriyyə, ortalama) tətbiq olunur.
-export const AMOUNT_UNITS: Array<{ value: AmountUnit; label: string; divisor: number }> =
-  [
-    { value: 'Min', label: 'Min (₼)', divisor: 1 },
-    { value: 'Mln', label: 'Mln (₼)', divisor: 1_000_000 },
-    { value: 'Mlrd', label: 'Mlrd (₼)', divisor: 1_000_000_000 },
-  ];
+// Məbləğ vahidi — monetar göstəricilərə (₼ ilə) və əməliyyat sayına (₼-sız) tətbiq olunur.
+export const AMOUNT_UNITS: Array<{
+  value: AmountUnit;
+  label: string;
+  countLabel: string;
+  divisor: number;
+  countDivisor: number;
+}> = [
+  {
+    value: 'Min',
+    label: 'Min (₼)',
+    countLabel: 'Min',
+    divisor: 1,
+    countDivisor: 1_000,
+  },
+  {
+    value: 'Mln',
+    label: 'Mln (₼)',
+    countLabel: 'Mln',
+    divisor: 1_000_000,
+    countDivisor: 1_000_000,
+  },
+  {
+    value: 'Mlrd',
+    label: 'Mlrd (₼)',
+    countLabel: 'Mlrd',
+    divisor: 1_000_000_000,
+    countDivisor: 1_000_000_000,
+  },
+];
 
 // Trend qrafikinin zaman addımı.
 export const GRANULARITY_OPTIONS: Array<{ value: string; label: string }> = [

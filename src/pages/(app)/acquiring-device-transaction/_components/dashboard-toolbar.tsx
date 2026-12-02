@@ -70,6 +70,10 @@ export function DashboardToolbar({
   const isDark = useShellTheme();
   const isCount = metric === 'count';
   const metricLabel = METRIC_OPTIONS.find((m) => m.value === metric)?.label ?? '';
+  const unitOptions = AMOUNT_UNITS.map((u) => ({
+    value: u.value,
+    label: isCount ? u.countLabel : u.label,
+  }));
 
   return (
     <section
@@ -94,9 +98,8 @@ export function DashboardToolbar({
         <Segmented<AmountUnit>
           label="Məbləğ vahidi"
           value={amountUnit}
-          options={AMOUNT_UNITS}
+          options={unitOptions}
           onChange={onAmountUnitChange}
-          disabled={isCount}
         />
         <Segmented<string>
           label="Trend addımı"

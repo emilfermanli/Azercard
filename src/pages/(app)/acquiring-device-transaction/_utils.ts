@@ -40,22 +40,47 @@ export function pickDeviceMetric(
 const amountDivisor = (unit: AmountUnit): number =>
   AMOUNT_UNITS.find((u) => u.value === unit)?.divisor ?? 1;
 
+const countDivisor = (unit: AmountUnit): number =>
+  AMOUNT_UNITS.find((u) => u.value === unit)?.countDivisor ?? 1_000;
+
+const sanitizeNumber = (value: number | null | undefined): number => {
+  if (value == null || !Number.isFinite(value)) return 0;
+  return Object.is(value, -0) ? 0 : value;
+};
+
 /** Göstəricini kateqoriya/məbləğ vahidinə uyğun formatlayır. */
-export function formatMetric(value: number, metric: Metric, unit: AmountUnit): string {
-  if (metric === 'count') {
-    return Math.round(value).toLocaleString('az-AZ');
-  }
+export function formatMetric(
+  value: number | null | undefined,
+  metric: Metric,
+  unit: AmountUnit
+): string {
+  const safe = sanitizeNumber(value);
   if (metric === 'average') {
-    return value.toLocaleString('az-AZ', { maximumFractionDigits: 2 });
+    return safe.toLocaleString('az-AZ', { maximumFractionDigits: 2 });
   }
-  const scaled = value / amountDivisor(unit);
+  const divisor = metric === 'count' ? countDivisor(unit) : amountDivisor(unit);
+  const rawScaled = safe / divisor;
+  const scaled = Object.is(rawScaled, -0) ? 0 : rawScaled;
+  if (metric === 'count' && scaled !== 0 && Math.abs(scaled) < 0.01) {
+    return scaled.toLocaleString('az-AZ', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
   return scaled.toLocaleString('az-AZ', { maximumFractionDigits: 2 });
 }
 
-/** Monetar göstəricini qrafik oxu üçün vahidə bölür (count və average olduğu kimi qalır). */
-export function scaleForAxis(value: number, metric: Metric, unit: AmountUnit): number {
-  if (metric === 'count' || metric === 'average') return value;
-  return value / amountDivisor(unit);
+/** Göstəricini qrafik oxu üçün vahidə bölür (average olduğu kimi qalır). */
+export function scaleForAxis(
+  value: number | null | undefined,
+  metric: Metric,
+  unit: AmountUnit
+): number {
+  const safe = sanitizeNumber(value);
+  if (metric === 'average') return safe;
+  const divisor = metric === 'count' ? countDivisor(unit) : amountDivisor(unit);
+  const scaled = safe / divisor;
+  return Object.is(scaled, -0) ? 0 : scaled;
 }
 
 /** Qrafik oxu üçün qısa (kompakt) etiket — vahidə bölünmüş. */

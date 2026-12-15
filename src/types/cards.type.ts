@@ -1,4 +1,4 @@
-// CardPortfolio ("Kart portfoliyosu") API tipləri — /api/cards/*
+// CardPortfolio ("Kart aktivliyi") API tipləri — /api/cards/*
 // Swagger response sxemləri boş ("OK") olduğu üçün real cavablardan çıxarılıb.
 
 export type CardDimension =
@@ -8,7 +8,8 @@ export type CardDimension =
   | 'region_name'
   | 'contactless_status'
   | 'exp_status'
-  | 'card_product_name';
+  | 'card_product_name'
+  | 'total';
 
 /**
  * Bütün cards endpoint-lərində paylaşılan filtr parametrləri (API PascalCase).
@@ -27,8 +28,8 @@ export type CardApiFilters = {
 
 /** Tarix aralığı (ayın 1-i, "YYYY-MM-01T00:00:00"). */
 export type CardRangeArgs = CardApiFilters & {
-  FromMonth: string;
-  ToMonth: string;
+  FromMonth?: string;
+  ToMonth?: string;
 };
 
 /** top-cards — seçilmiş ölçü (dimension) üzrə kart bölgüsü. */
@@ -40,7 +41,7 @@ export type CardXyChartArgs = CardRangeArgs & {
 };
 export type CardTrendArgs = CardRangeArgs & {
   Dimension: CardDimension;
-  DimValues: string[];
+  DimValues?: string[];
   Granularity: string;
 };
 

@@ -3,6 +3,11 @@ import { describe, it } from 'node:test';
 
 import { formatCountByUnit, type AmountUnit } from '@/utils/amount-unit';
 import { formatMapMetricExact, formatMapMetricValue } from '@/utils/map-metric';
+import {
+  computeWorldmapAverageAmount,
+  getVisibleFlowArcs,
+  toggleCountrySelection,
+} from './_utils';
 
 const ALL_UNITS: AmountUnit[] = ['tam', 'min', 'mln', 'mlrd'];
 
@@ -36,5 +41,92 @@ describe('WorldMap unit formatting for counts, amounts, and average ticket', () 
     assert.equal(formatCountByUnit(0, 'mln'), '0 mln');
     assert.equal(formatCountByUnit(42, 'mln'), '< 0,01 mln');
     assert.equal(formatCountByUnit(2543550000, 'mlrd'), '2,54 mlrd');
+  });
+});
+
+describe('WorldMap flow visibility, country selection, and average amount', () => {
+  const sampleFlows = [
+    {
+      id: 'f1',
+      sourceCountry: 'Turkey',
+      targetCountry: 'Azerbaijan',
+      isDomestic: false,
+      sourceCountryCategory: 'Foreign',
+    },
+    {
+      id: 'f2',
+      sourceCountry: 'Germany',
+      targetCountry: 'Azerbaijan',
+      isDomestic: false,
+      sourceCountryCategory: 'Foreign',
+    },
+    {
+      id: 'f3',
+      sourceCountry: 'Azerbaijan',
+      targetCountry: 'Georgia',
+      isDomestic: false,
+      sourceCountryCategory: 'Domestic',
+    },
+    {
+      id: 'f4',
+      sourceCountry: 'Azerbaijan',
+      targetCountry: 'Azerbaijan',
+      isDomestic: true,
+      sourceCountryCategory: 'Domestic',
+    },
+  ];
+
+  const allLegend = { foreign: true, domestic: true, intraCountry: true };
+
+  it('hides all flow arcs by default when showFlowLines is false and nothing is selected', () => {
+    const visible = getVisibleFlowArcs(sampleFlows, false, [], allLegend);
+    assert.deepEqual(visible, []);
+  });
+
+  it('shows only non-domestic legend-matching arcs when showFlowLines is true', () => {
+    const allVisible = getVisibleFlowArcs(sampleFlows, true, [], allLegend);
+    assert.deepEqual(
+      allVisible.map((f) => f.id),
+      ['f1', 'f2', 'f3']
+    );
+
+    const onlyDomesticOrigin = getVisibleFlowArcs(sampleFlows, true, [], {
+      foreign: false,
+      domestic: true,
+      intraCountry: true,
+    });
+    assert.deepEqual(
+      onlyDomesticOrigin.map((f) => f.id),
+      ['f3']
+    );
+  });
+
+  it('supports multi-select country marker toggle and filters flow arcs without lines mode', () => {
+    let selected = toggleCountrySelection([], 'Turkey');
+    assert.deepEqual(selected, ['Turkey']);
+
+    selected = toggleCountrySelection(selected, 'Georgia');
+    assert.deepEqual(selected, ['Turkey', 'Georgia']);
+
+    const visible = getVisibleFlowArcs(sampleFlows, false, selected, allLegend);
+    assert.deepEqual(
+      visible.map((f) => f.id),
+      ['f1', 'f3']
+    );
+
+    selected = toggleCountrySelection(selected, 'turkey');
+    assert.deepEqual(selected, ['Georgia']);
+  });
+
+  it('computes WorldMap average amount safely and handles zero division', () => {
+    const sample = computeWorldmapAverageAmount(
+      undefined,
+      70_802_207_595.53,
+      899_099_057
+    );
+    assert.ok(sample != null && Math.abs(sample - 78.74795) < 0.001);
+    assert.equal(computeWorldmapAverageAmount(78.74, 70_802_207_595.53, 899_099_057), 78.74);
+    assert.equal(computeWorldmapAverageAmount(0, 0, 0), null);
+    assert.equal(computeWorldmapAverageAmount(null, 1000, 0), null);
   });
 });

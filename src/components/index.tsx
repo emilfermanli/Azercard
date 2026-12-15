@@ -3,6 +3,7 @@ export * from './data-pagination.tsx';
 export * from './data-table.tsx';
 export * from './date-input.tsx';
 export * from './date-picker-panel.tsx';
+export * from './date-range-presets.tsx';
 export * from './input.tsx';
 export * from './loading.tsx';
 export * from './toast.tsx';

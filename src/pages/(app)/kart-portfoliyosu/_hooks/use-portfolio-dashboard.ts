@@ -8,7 +8,8 @@ import {
   useGetCardXyChartQuery,
 } from '@/services/cards.service';
 import type { CardApiFilters, CardDimension, CardXyCell } from '@/types/cards.type';
-import { CARD_TONES, PIE_COLORS, TREND_MONTH_COUNT } from '../_constants';
+import { CARD_TONES, PIE_COLORS } from '../_constants';
+import { aggregateCardTrendPoints, buildCardTrendCaption } from '../_trend-utils';
 import type {
   DisplayRow,
   PieDatum,
@@ -16,7 +17,7 @@ import type {
   SummaryCard,
   TrendDatum,
 } from '../_types';
-import { formatCount, labelText, monthLabel, shiftMonth, trendFromBool } from '../_utils';
+import { formatCount, labelText, shiftMonth, trendFromBool } from '../_utils';
 
 type DashboardArgs = {
   rangeFrom: string | undefined;
@@ -37,7 +38,7 @@ type DashboardData = {
   channels: string[];
   matrixRows: DisplayRow[];
   trendChartData: TrendDatum[];
-  trendLabel: string;
+  trendCaption: string;
   isMatrixLoading: boolean;
   isMatrixFetching: boolean;
 };
@@ -53,15 +54,12 @@ export function usePortfolioDashboard({
   rightPanelMode,
 }: DashboardArgs): DashboardData {
   // Yuxarı kartlar (top-cards) — tam aralıq; backend son mövcud ayı seçir.
-  const { data: topData } = useGetCardTopCardsQuery(
-    {
-      FromMonth: rangeFrom ?? '',
-      ToMonth: rangeTo ?? '',
-      dimension: cardDimension,
-      ...apiFilters,
-    },
-    { skip: !rangeFrom || !rangeTo }
-  );
+  const { data: topData } = useGetCardTopCardsQuery({
+    ...(rangeFrom ? { FromMonth: rangeFrom } : {}),
+    ...(rangeTo ? { ToMonth: rangeTo } : {}),
+    dimension: cardDimension,
+    ...apiFilters,
+  });
 
   // Həll olunmuş son mövcud ay və ondan dərhal əvvəlki ay (MoM müqayisəsi + trend üçün).
   const resolvedSnapshotMonth = topData?.[0]?.snapshotMonth
@@ -86,11 +84,11 @@ export function usePortfolioDashboard({
   const { data: payData } = useGetCardPayChartQuery(
     {
       Dimension: cardDimension,
-      FromMonth: rangeFrom ?? '',
-      ToMonth: rangeTo ?? '',
+      ...(rangeFrom ? { FromMonth: rangeFrom } : {}),
+      ...(rangeTo ? { ToMonth: rangeTo } : {}),
       ...apiFilters,
     },
-    { skip: !rangeFrom || !rangeTo || !chartOpen || rightPanelMode !== 'share' }
+    { skip: !chartOpen || rightPanelMode !== 'share' }
   );
 
   const debouncedXyDims = useDebouncedValue(`${xDimension}|${yDimension}`, 150);
@@ -104,38 +102,25 @@ export function usePortfolioDashboard({
     data: xyData,
     isLoading: isMatrixLoading,
     isFetching: isMatrixFetching,
-  } = useGetCardXyChartQuery(
-    {
-      XDimension: debouncedXDimension,
-      YDimension: debouncedYDimension,
-      FromMonth: rangeFrom ?? '',
-      ToMonth: rangeTo ?? '',
-      ...apiFilters,
-    },
-    { skip: !rangeFrom || !rangeTo }
-  );
+  } = useGetCardXyChartQuery({
+    XDimension: debouncedXDimension,
+    YDimension: debouncedYDimension,
+    ...(rangeFrom ? { FromMonth: rangeFrom } : {}),
+    ...(rangeTo ? { ToMonth: rangeTo } : {}),
+    ...apiFilters,
+  });
 
-  // Trend — seçilmiş bölgünün ən böyük dəyəri üzrə son 6 ay (panel açıq + "Trend").
-  const trendDimValue = topData?.[0]?.paymentScheme ?? '';
-  const trendFrom = resolvedSnapshotMonth
-    ? shiftMonth(resolvedSnapshotMonth, -(TREND_MONTH_COUNT - 1))
-    : undefined;
+  // Trend — seçilmiş tarix aralığı və aktiv filtrlər üzrə bütün ödəniş sistemlərinin cəmi.
   const { data: trendData } = useGetCardTrendQuery(
     {
-      Dimension: cardDimension,
-      DimValues: trendDimValue ? [trendDimValue] : [],
+      Dimension: 'total',
       Granularity: 'month',
-      FromMonth: trendFrom ?? '',
-      ToMonth: resolvedSnapshotMonth ?? '',
+      ...(rangeFrom ? { FromMonth: rangeFrom } : {}),
+      ...(rangeTo ? { ToMonth: rangeTo } : {}),
       ...apiFilters,
     },
     {
-      skip:
-        !resolvedSnapshotMonth ||
-        !trendFrom ||
-        !trendDimValue ||
-        !chartOpen ||
-        rightPanelMode !== 'trend',
+      skip: !chartOpen || rightPanelMode !== 'trend',
     }
   );
 
@@ -203,17 +188,13 @@ export function usePortfolioDashboard({
   }, [xyData, channels]);
 
   const trendChartData = useMemo<TrendDatum[]>(
-    () =>
-      (trendData?.series?.[0]?.points ?? [])
-        .filter(
-          (point) =>
-            !point.isForecast && (!resolvedSnapshotMonth || point.period <= resolvedSnapshotMonth)
-        )
-        .map((point) => ({
-          label: monthLabel(point.period),
-          total: point.count,
-        })),
+    () => aggregateCardTrendPoints(trendData?.series, resolvedSnapshotMonth),
     [trendData, resolvedSnapshotMonth]
+  );
+
+  const trendCaption = useMemo(
+    () => buildCardTrendCaption(apiFilters),
+    [apiFilters]
   );
 
   return {
@@ -223,7 +204,7 @@ export function usePortfolioDashboard({
     channels,
     matrixRows,
     trendChartData,
-    trendLabel: trendDimValue,
+    trendCaption,
     isMatrixLoading: isMatrixLoading && !xyData,
     isMatrixFetching,
   };

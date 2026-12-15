@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar } from 'lucide-react';
+import { Calendar, X } from 'lucide-react';
+import { AZ_I18N } from '@/i18n/az';
 
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { cn } from '@/utils';
@@ -15,10 +16,11 @@ export type DateInputProps = Omit<
 > & {
   value: string;
   onChange: (value: string) => void;
+  clearable?: boolean;
 };
 
 export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
-  ({ className, value, onChange, min, max, disabled, id, ...props }, ref) => {
+  ({ className, value, onChange, min, max, disabled, clearable = true, id, ...props }, ref) => {
     const isDark = useShellTheme();
     const fallbackId = useId();
     const inputId = id ?? fallbackId;
@@ -113,11 +115,31 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
               }
               if (event.key === 'Escape') closeCalendar();
             }}
-            className={cn('cursor-pointer pr-10', className)}
+            className={cn('cursor-pointer', clearable && value && !disabled ? 'pr-16' : 'pr-10', className)}
             aria-expanded={isOpen}
             aria-haspopup="dialog"
             {...props}
           />
+          {clearable && value && !disabled && (
+            <button
+              type="button"
+              aria-label={AZ_I18N.dateRange.clearDate}
+              title={AZ_I18N.dateRange.clearDate}
+              onClick={(event) => {
+                event.stopPropagation();
+                onChange('');
+                closeCalendar();
+              }}
+              className={cn(
+                'absolute right-8 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded transition',
+                isDark
+                  ? 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                  : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+              )}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          )}
           <Calendar
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden
@@ -144,6 +166,14 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
                   value={value}
                   min={minValue}
                   max={maxValue}
+                  onClear={
+                    clearable
+                      ? () => {
+                          onChange('');
+                          closeCalendar();
+                        }
+                      : undefined
+                  }
                   onChange={(nextValue) => {
                     onChange(nextValue);
                     closeCalendar();

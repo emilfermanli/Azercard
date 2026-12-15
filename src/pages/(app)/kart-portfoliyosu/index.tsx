@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PanelRightOpen } from 'lucide-react';
+import { AZ_I18N } from '@/i18n/az';
 
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import type { CardDimension } from '@/types/cards.type';
@@ -18,6 +19,14 @@ import type { RightPanelMode } from './_types';
 const CardPortfolioPage: React.FC = () => {
   const isDark = useShellTheme();
   const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('share');
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = AZ_I18N.cardActivity.pageTitle;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, []);
 
   // Matrisin sütun (X) və sətir (Y) ölçüləri — backend x===y qəbul etmir.
   const [xDimension, setXDimension] = useState<CardDimension>(XY_DEFAULT_X_DIMENSION);
@@ -128,7 +137,7 @@ const CardPortfolioPage: React.FC = () => {
             onClose={chart.closeChart}
             pieData={dashboard.pieData}
             trendChartData={dashboard.trendChartData}
-            trendLabel={dashboard.trendLabel}
+            trendCaption={dashboard.trendCaption}
             style={{
               flex: chart.chartStacked ? '1 1 100%' : `0 0 ${chart.chartWidth}px`,
             }}

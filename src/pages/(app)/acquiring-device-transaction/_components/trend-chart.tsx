@@ -30,7 +30,7 @@ function TrendTooltip({
   amountUnit,
 }: {
   active?: boolean;
-  payload?: Array<{ dataKey?: string; value?: number }>;
+  payload?: Array<{ dataKey?: string; value?: number; payload?: TrendDatum }>;
   label?: string;
   metric: Metric;
   amountUnit: AmountUnit;
@@ -40,6 +40,9 @@ function TrendTooltip({
     (p) => (p.dataKey === 'actual' || p.dataKey === 'forecast') && p.value != null
   );
   if (!point) return null;
+  const row = payload[0]?.payload;
+  const hasInterval =
+    point.dataKey === 'forecast' && row?.lower != null && row?.upper != null;
   return (
     <div className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white shadow-xl">
       <p className="font-semibold">{label}</p>
@@ -47,6 +50,12 @@ function TrendTooltip({
         {point.dataKey === 'forecast' ? 'Proqnoz: ' : ''}
         {formatMetric(point.value ?? 0, metric, amountUnit)}
       </p>
+      {hasInterval && (
+        <p className="mt-0.5 text-[11px] text-slate-300 tabular-nums">
+          Güvən aralığı: {formatMetric(row.lower!, metric, amountUnit)} –{' '}
+          {formatMetric(row.upper!, metric, amountUnit)}
+        </p>
+      )}
     </div>
   );
 }

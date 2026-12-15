@@ -55,9 +55,8 @@ export const GRANULARITY_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'Year', label: 'İl' },
 ];
 
-// Trend total xəttini hesablamaq üçün aqreqasiya ölçüsü (total ölçüdən asılı deyil).
-// Qeyd: ACQUIRING_DEVICE_TYPE trend ölçüsü backend-də hələ yoxdur (docs §8).
-export const TREND_AGG_DIMENSION = 'trans_group' as const;
+// Trend total xəttini hesablamaq üçün aqreqasiya ölçüsü (`total` bütün sətirlər üzrə cəm + proqnoz verir).
+export const TREND_AGG_DIMENSION = 'total' as const;
 
 export const MONTHS_AZ = [
   'Yan',

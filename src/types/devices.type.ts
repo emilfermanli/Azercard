@@ -31,16 +31,16 @@ export type DeviceDimension =
   | 'retail_category';
 
 export type DeviceXyArgs = DeviceBaseFilters & {
-  dateFrom: string;
-  dateTo: string;
+  dateFrom?: string;
+  dateTo?: string;
   xDimension: DeviceDimension;
   yDimension: DeviceDimension;
 };
 
 /** trend — tarix aralığı + ölçü + filtrlər üzrə seriya qaytarır. */
 export type DeviceTrendArgs = DeviceBaseFilters & {
-  dateFrom: string;
-  dateTo: string;
+  dateFrom?: string;
+  dateTo?: string;
   dimension?: DeviceDimension;
   dimensionValues?: string[];
 };
@@ -50,8 +50,8 @@ export type DeviceTrendArgs = DeviceBaseFilters & {
  * Verilmədikdə backend tək cəm ("All") sətri qaytarır.
  */
 export type DeviceShareArgs = DeviceBaseFilters & {
-  dateFrom: string;
-  dateTo: string;
+  dateFrom?: string;
+  dateTo?: string;
   dimension?: DeviceDimension;
   dimensionValues?: string[];
 };

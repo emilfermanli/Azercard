@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useGetAcquiringFilterOptionsQuery } from '@/services/acquiring-device.service';
 import type { AcquiringApiFilters } from '@/types/acquiring-device.type';
@@ -45,15 +45,24 @@ export function useAcquiringFilters() {
   const [applied, setApplied] = useState<FilterValues>(EMPTY_FILTERS);
   const [draft, setDraft] = useState<FilterValues>(EMPTY_FILTERS);
 
-  const [dateFromInput, setDateFromInput] = useState('');
-  const [dateToInput, setDateToInput] = useState('');
-  const [draftDateFromInput, setDraftDateFromInput] = useState('');
-  const [draftDateToInput, setDraftDateToInput] = useState('');
+  // Tarix aralığı — default son 12 tamamlanmış ay; boş buraxıldıqda Tam dövr.
+  const datesTouchedRef = useRef(false);
+  const [dateFromInput, setDateFromInput] = useState(defaultFromInput);
+  const [dateToInput, setDateToInput] = useState(defaultToInput);
+  const [draftDateFromInput, setDraftDateFromInput] = useState(defaultFromInput);
+  const [draftDateToInput, setDraftDateToInput] = useState(defaultToInput);
 
-  const effectiveFrom = dateFromInput || defaultFromInput;
-  const effectiveTo = dateToInput || defaultToInput;
-  const fromDate = effectiveFrom ? toApiDate(effectiveFrom) : undefined;
-  const toDate = effectiveTo ? toApiDate(effectiveTo) : undefined;
+  useEffect(() => {
+    if (!datesTouchedRef.current) {
+      setDateFromInput(defaultFromInput);
+      setDateToInput(defaultToInput);
+      setDraftDateFromInput(defaultFromInput);
+      setDraftDateToInput(defaultToInput);
+    }
+  }, [defaultFromInput, defaultToInput]);
+
+  const fromDate = dateFromInput ? toApiDate(dateFromInput) : undefined;
+  const toDate = dateToInput ? toApiDate(dateToInput) : undefined;
 
   const apiFilters = useMemo<AcquiringApiFilters>(() => {
     const out: AcquiringApiFilters = {};
@@ -91,20 +100,24 @@ export function useAcquiringFilters() {
 
   // Kart kliki — qurğu tipini birbaşa tətbiq edir (toggle), bütün qrafiklərə təsir.
   const toggleDeviceType = (type: string) => {
-    setApplied((current) => ({
-      ...current,
-      acquiringDeviceType:
+    const normalized = type.trim();
+    const targetUpper = normalized.toUpperCase();
+    setApplied((current) => {
+      const next =
         current.acquiringDeviceType.length === 1 &&
-        current.acquiringDeviceType[0] === type
+        current.acquiringDeviceType[0].trim().toUpperCase() === targetUpper
           ? []
-          : [type],
-    }));
+          : [normalized];
+      setDraft((d) => ({ ...d, acquiringDeviceType: next }));
+      return {
+        ...current,
+        acquiringDeviceType: next,
+      };
+    });
   };
 
   const isCustomRange = (from: string, to: string) =>
-    Boolean(
-      (from && from !== defaultFromInput) || (to && to !== defaultToInput)
-    );
+    from !== defaultFromInput || to !== defaultToInput;
 
   const anyApplied = FILTER_FIELDS.some((field) => applied[field.key].length);
   const anyDraft = FILTER_FIELDS.some((field) => draft[field.key].length);
@@ -116,23 +129,25 @@ export function useAcquiringFilters() {
   useEffect(() => {
     if (isOpen) {
       setDraft(applied);
-      setDraftDateFromInput(dateFromInput || defaultFromInput);
-      setDraftDateToInput(dateToInput || defaultToInput);
+      setDraftDateFromInput(dateFromInput);
+      setDraftDateToInput(dateToInput);
     }
-  }, [isOpen, applied, dateFromInput, dateToInput, defaultFromInput, defaultToInput]);
+  }, [isOpen, applied, dateFromInput, dateToInput]);
 
   const apply = () => {
+    datesTouchedRef.current = true;
     setApplied(draft);
-    setDateFromInput(draftDateFromInput !== defaultFromInput ? draftDateFromInput : '');
-    setDateToInput(draftDateToInput !== defaultToInput ? draftDateToInput : '');
+    setDateFromInput(draftDateFromInput);
+    setDateToInput(draftDateToInput);
     setOpen(false);
   };
 
   const reset = () => {
+    datesTouchedRef.current = false;
     setApplied(EMPTY_FILTERS);
     setDraft(EMPTY_FILTERS);
-    setDateFromInput('');
-    setDateToInput('');
+    setDateFromInput(defaultFromInput);
+    setDateToInput(defaultToInput);
     setDraftDateFromInput(defaultFromInput);
     setDraftDateToInput(defaultToInput);
     setOpen(false);
@@ -142,6 +157,7 @@ export function useAcquiringFilters() {
     // data layer
     fromDate,
     toDate,
+    latestHint: filterOptions?.maxDate,
     apiFilters,
     activeDeviceType,
     toggleDeviceType,

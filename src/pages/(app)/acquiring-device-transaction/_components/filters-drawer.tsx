@@ -7,7 +7,7 @@ import Select, {
   type StylesConfig,
 } from 'react-select';
 
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { FILTER_FIELDS } from '../_constants';
 import type { AcquiringFiltersController } from '../_hooks/use-acquiring-filters';
@@ -28,6 +28,7 @@ export function FiltersDrawer({ filters }: { filters: AcquiringFiltersController
     setDraftField,
     draftDateFromInput,
     draftDateToInput,
+    latestHint,
     setDraftDateFromInput,
     setDraftDateToInput,
     hasActiveFilters,
@@ -231,6 +232,16 @@ export function FiltersDrawer({ filters }: { filters: AcquiringFiltersController
                 />
               </label>
             ))}
+
+            <DateRangePresets
+              dateFrom={draftDateFromInput}
+              dateTo={draftDateToInput}
+              latestHint={latestHint}
+              onSelect={({ dateFrom, dateTo }) => {
+                setDraftDateFromInput(dateFrom);
+                setDraftDateToInput(dateTo);
+              }}
+            />
 
             <label className="space-y-1.5 text-sm font-medium">
               <span className={muted}>Başlanğıc tarix</span>

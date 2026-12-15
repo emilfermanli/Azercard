@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Filter, RotateCcw, X } from 'lucide-react';
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { FILTER_FIELDS } from '../_constants';
 import type { SummaryFiltersController } from '../_hooks/use-summary-filters';
@@ -181,6 +181,15 @@ export function FiltersDrawer({ filters }: { filters: SummaryFiltersController }
                 />
               </label>
             ))}
+
+            <DateRangePresets
+              dateFrom={draftDateFrom}
+              dateTo={draftDateTo}
+              onSelect={({ dateFrom, dateTo }) => {
+                setDraftDateFrom(dateFrom);
+                setDraftDateTo(dateTo);
+              }}
+            />
 
             <label className="space-y-1.5 text-sm font-medium">
               <span className={muted}>Başlanğıc tarix</span>

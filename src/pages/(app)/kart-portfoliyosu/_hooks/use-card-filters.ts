@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useGetCardFilterOptionsQuery } from '@/services/cards.service';
 import type { CardApiFilters, CardDimension } from '@/types/cards.type';
@@ -32,7 +32,7 @@ function toOptions(values: string[] = []): SelectOption[] {
 }
 
 /**
- * Kart portfoliyosu filtrlərinin vəziyyəti (8 dropdown + tarix aralığı).
+ * Kart aktivliyi filtrlərinin vəziyyəti (8 dropdown + tarix aralığı).
  * Data layer üçün `snapshotMonth`, `rangeFrom`, `rangeTo`, `apiFilters` verir.
  */
 export function useCardFilters() {
@@ -54,17 +54,25 @@ export function useCardFilters() {
   const [draftCardDimension, setDraftCardDimension] =
     useState<CardDimension>(CARD_DIMENSION_DEFAULT);
 
-  // Tarix aralığı — boş = son 12 tamamlanmış ay.
-  const [dateFromInput, setDateFromInput] = useState('');
-  const [dateToInput, setDateToInput] = useState('');
-  const [draftDateFromInput, setDraftDateFromInput] = useState('');
-  const [draftDateToInput, setDraftDateToInput] = useState('');
+  // Tarix aralığı — default son 12 tamamlanmış ay; boş buraxıldıqda Tam dövr.
+  const datesTouchedRef = useRef(false);
+  const [dateFromInput, setDateFromInput] = useState(defaultFromInput);
+  const [dateToInput, setDateToInput] = useState(defaultToInput);
+  const [draftDateFromInput, setDraftDateFromInput] = useState(defaultFromInput);
+  const [draftDateToInput, setDraftDateToInput] = useState(defaultToInput);
 
-  const effectiveFrom = dateFromInput || defaultFromInput;
-  const effectiveTo = dateToInput || defaultToInput;
+  useEffect(() => {
+    if (!datesTouchedRef.current) {
+      setDateFromInput(defaultFromInput);
+      setDateToInput(defaultToInput);
+      setDraftDateFromInput(defaultFromInput);
+      setDraftDateToInput(defaultToInput);
+    }
+  }, [defaultFromInput, defaultToInput]);
+
   // Tam aralıq — backend bütün sorğularda bu aralıqdakı son mövcud ayı seçir.
-  const rangeFrom = effectiveFrom ? toReportMonth(effectiveFrom) : undefined;
-  const rangeTo = effectiveTo ? toReportMonth(effectiveTo) : undefined;
+  const rangeFrom = dateFromInput ? toReportMonth(dateFromInput) : undefined;
+  const rangeTo = dateToInput ? toReportMonth(dateToInput) : undefined;
 
   const apiFilters = useMemo<CardApiFilters>(() => {
     const out: CardApiFilters = {};
@@ -105,7 +113,7 @@ export function useCardFilters() {
     dimensionOptions.find((o) => o.value === draftCardDimension) ?? null;
 
   const isCustomRange = (from: string, to: string) =>
-    Boolean((from && from !== defaultFromInput) || (to && to !== defaultToInput));
+    from !== defaultFromInput || to !== defaultToInput;
 
   const anyApplied = FILTER_FIELDS.some((field) => applied[field.key].length);
   const anyDraft = FILTER_FIELDS.some((field) => draft[field.key].length);
@@ -124,34 +132,28 @@ export function useCardFilters() {
     if (isOpen) {
       setDraft(applied);
       setDraftCardDimension(cardDimension);
-      setDraftDateFromInput(dateFromInput || defaultFromInput);
-      setDraftDateToInput(dateToInput || defaultToInput);
+      setDraftDateFromInput(dateFromInput);
+      setDraftDateToInput(dateToInput);
     }
-  }, [
-    isOpen,
-    applied,
-    cardDimension,
-    dateFromInput,
-    dateToInput,
-    defaultFromInput,
-    defaultToInput,
-  ]);
+  }, [isOpen, applied, cardDimension, dateFromInput, dateToInput]);
 
   const apply = () => {
+    datesTouchedRef.current = true;
     setApplied(draft);
     setCardDimension(draftCardDimension);
-    setDateFromInput(draftDateFromInput !== defaultFromInput ? draftDateFromInput : '');
-    setDateToInput(draftDateToInput !== defaultToInput ? draftDateToInput : '');
+    setDateFromInput(draftDateFromInput);
+    setDateToInput(draftDateToInput);
     setOpen(false);
   };
 
   const reset = () => {
+    datesTouchedRef.current = false;
     setApplied(EMPTY_FILTERS);
     setDraft(EMPTY_FILTERS);
     setCardDimension(CARD_DIMENSION_DEFAULT);
     setDraftCardDimension(CARD_DIMENSION_DEFAULT);
-    setDateFromInput('');
-    setDateToInput('');
+    setDateFromInput(defaultFromInput);
+    setDateToInput(defaultToInput);
     setDraftDateFromInput(defaultFromInput);
     setDraftDateToInput(defaultToInput);
     setOpen(false);
@@ -161,6 +163,7 @@ export function useCardFilters() {
     // data layer
     rangeFrom,
     rangeTo,
+    latestHint: filterOptions?.maxMonth,
     apiFilters,
     cardDimension,
     // drawer

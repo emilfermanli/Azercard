@@ -65,15 +65,12 @@ export function useDevicesDashboard({
   const dimension = SHARE_DIMENSION_API[shareDimension];
 
   // Cəmi + kartlar — /share (seçilmiş tarix aralığı + filtrlər + bölgü; backend son mövcud ayı seçir).
-  const { data: shareData } = useGetDevicesShareQuery(
-    {
-      dateFrom: xyDateFrom ?? '',
-      dateTo: xyDateTo ?? '',
-      dimension,
-      ...queryFilters,
-    },
-    { skip: !xyDateFrom || !xyDateTo }
-  );
+  const { data: shareData } = useGetDevicesShareQuery({
+    ...(xyDateFrom ? { dateFrom: xyDateFrom } : {}),
+    ...(xyDateTo ? { dateTo: xyDateTo } : {}),
+    dimension,
+    ...queryFilters,
+  });
 
   // Həll olunmuş son mövcud aydan dərhal əvvəlki tək ay (kartlardakı ↑↓ MoM müqayisəsi üçün).
   const resolvedSnapshotMonth = shareData?.[0]?.snapshotMonth;
@@ -104,16 +101,13 @@ export function useDevicesDashboard({
     data: xyData,
     isLoading: isMatrixLoading,
     isFetching: isMatrixFetching,
-  } = useGetDevicesXyAnalysisQuery(
-    {
-      dateFrom: xyDateFrom ?? '',
-      dateTo: xyDateTo ?? '',
-      xDimension: debouncedXDimension,
-      yDimension: debouncedYDimension,
-      ...queryFilters,
-    },
-    { skip: !xyDateFrom || !xyDateTo }
-  );
+  } = useGetDevicesXyAnalysisQuery({
+    ...(xyDateFrom ? { dateFrom: xyDateFrom } : {}),
+    ...(xyDateTo ? { dateTo: xyDateTo } : {}),
+    xDimension: debouncedXDimension,
+    yDimension: debouncedYDimension,
+    ...queryFilters,
+  });
 
   // Kateqoriya cəmiləri — cari + keçən ay /share cavablarından birləşdirilir.
   const categoryTotals = useMemo(() => {
@@ -145,12 +139,12 @@ export function useDevicesDashboard({
 
   const { data: trendData } = useGetDevicesTrendQuery(
     {
-      dateFrom: xyDateFrom ?? '',
-      dateTo: xyDateTo ?? '',
+      ...(xyDateFrom ? { dateFrom: xyDateFrom } : {}),
+      ...(xyDateTo ? { dateTo: xyDateTo } : {}),
       dimension: 'retail_category',
       ...queryFilters,
     },
-    { skip: !xyDateFrom || !xyDateTo || !chartOpen || rightPanelMode !== 'trend' }
+    { skip: !chartOpen || rightPanelMode !== 'trend' }
   );
 
   // Cəmi — /share sətirlərinin cihaz saylarının cəmi.
@@ -234,7 +228,12 @@ export function useDevicesDashboard({
         totalsByMonth.set(key, (totalsByMonth.get(key) ?? 0) + point.count);
       }
     }
-    return trendMonths.map((month) => {
+    const months = trendMonths.length
+      ? trendMonths
+      : Array.from(totalsByMonth.keys())
+          .sort()
+          .map((ym) => `${ym}-01T00:00:00`);
+    return months.map((month) => {
       const monthIndex = Number(month.slice(5, 7)) - 1;
       return {
         label: `${MONTHS_AZ[monthIndex] ?? ''} ${month.slice(2, 4)}`,

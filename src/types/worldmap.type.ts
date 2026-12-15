@@ -1,6 +1,7 @@
 export interface WorldmapItem {
   reportMonth: string;
   bankName: string | null;
+  targetBankName?: string | null;
   sourceCountry: string | null;
   sourceCountryCategory: string | null;
   targetCountry: string | null;
@@ -24,6 +25,9 @@ export interface WorldmapPaginatedResponse {
   totalPages: number;
   hasNext: boolean;
   hasPrev: boolean;
+  totalAmount?: number;
+  totalOperations?: number;
+  averageAmount?: number;
 }
 
 export interface WorldmapFilterParams {
@@ -31,6 +35,7 @@ export interface WorldmapFilterParams {
   StartDate?: string | Date;
   EndDate?: string | Date;
   BankName?: string;
+  TargetBankName?: string;
   SourceCountry?: string;
   SourceCountryCategory?: string;
   TargetCountry?: string;
@@ -79,6 +84,7 @@ export interface WorldmapFilterOptionsResponse {
   cardProductTypeCategories: string[];
   paymentSystems: string[];
   cardAccountCurrencies: string[];
+  targetBankNames?: string[];
   sourceBankNames: string[];
   acquiringDeviceTypes: string[];
   transGroups: string[];

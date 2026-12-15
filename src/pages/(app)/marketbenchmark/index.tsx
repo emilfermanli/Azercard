@@ -29,7 +29,7 @@ import {
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
 import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import { useGetGeneralBanksQuery } from '@/services/general.service';
 import { useGetMarketbenchmarkFilterQuery } from '@/services/marketbenchmark.service';
 import type { MarketBenchmarkItem } from '@/types/marketbenchmark.type';
@@ -885,6 +885,15 @@ const MarketBenchmarkPage: React.FC = () => {
                       value={selectedDraftProduct}
                     />
                   </label>
+
+                  <DateRangePresets
+                    dateFrom={draftStartDate}
+                    dateTo={draftEndDate}
+                    onSelect={({ dateFrom, dateTo }) => {
+                      setDraftStartDate(dateFrom);
+                      setDraftEndDate(dateTo);
+                    }}
+                  />
 
                   <label className="space-y-1.5 text-sm font-medium">
                     <span className={mutedText}>Başlanğıc tarixi</span>

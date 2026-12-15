@@ -11,7 +11,7 @@ import Select, {
 /** Multi select-də ən çox 3 çip göstərilir, qalan say "+N" kimi. */
 const MAX_VISIBLE_CHIPS = 3;
 
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { SHARE_DIMENSION_OPTIONS, type ShareDimensionValue } from '../_constants';
 import type { DeviceFiltersController } from '../_hooks/use-device-filters';
@@ -28,6 +28,7 @@ export function FiltersDrawer({ filters }: { filters: DeviceFiltersController })
     selected,
     draftDateFromInput,
     draftDateToInput,
+    latestHint,
     setDraftBankNames,
     setDraftRegionNames,
     setDraftMccNames,
@@ -307,6 +308,16 @@ export function FiltersDrawer({ filters }: { filters: DeviceFiltersController })
                 value={selected.retails}
               />
             </label>
+
+            <DateRangePresets
+              dateFrom={draftDateFromInput}
+              dateTo={draftDateToInput}
+              latestHint={latestHint}
+              onSelect={({ dateFrom, dateTo }) => {
+                setDraftDateFromInput(dateFrom);
+                setDraftDateToInput(dateTo);
+              }}
+            />
 
             <label className="space-y-1.5 text-sm font-medium">
               <span className={muted}>Başlanğıc tarix</span>

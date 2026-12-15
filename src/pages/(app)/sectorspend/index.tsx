@@ -30,7 +30,7 @@ import {
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
 import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import {
   useGetGeneralBanksQuery,
   useGetGeneralMccGroupsQuery,
@@ -1105,6 +1105,15 @@ const SectorSpendPage: React.FC = () => {
                       />
                     </label>
                   </div>
+
+                  <DateRangePresets
+                    dateFrom={draftStartDate}
+                    dateTo={draftEndDate}
+                    onSelect={({ dateFrom, dateTo }) => {
+                      setDraftStartDate(dateFrom);
+                      setDraftEndDate(dateTo);
+                    }}
+                  />
 
                   <label className="space-y-1.5 text-sm font-medium">
                     <span className={mutedText}>Başlanğıc tarixi</span>

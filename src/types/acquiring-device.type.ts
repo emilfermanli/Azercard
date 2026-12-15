@@ -4,6 +4,7 @@
 
 /** trend endpointinin qəbul etdiyi ölçülər (snake_case, DB sütunlarına uyğun). */
 export type AcquiringTrendDimension =
+  | 'total'
   | 'trans_group'
   | 'payment_system'
   | 'source_bank_name'
@@ -32,8 +33,8 @@ export type AcquiringApiFilters = {
 
 /** Tarix aralığı + kateqoriya/məbləğ parametrləri (ISO "YYYY-MM-DDT00:00:00"). */
 export type AcquiringRangeArgs = AcquiringApiFilters & {
-  FromDate: string;
-  ToDate: string;
+  FromDate?: string;
+  ToDate?: string;
   Category?: string;
   AmountUnit?: string;
 };

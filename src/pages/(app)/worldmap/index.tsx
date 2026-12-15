@@ -10,6 +10,8 @@ import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
 import {
   ArrowRightLeft,
   BadgeDollarSign,
+  Eye,
+  EyeOff,
   X,
   Filter,
   Globe2,
@@ -25,8 +27,8 @@ import {
 } from 'lucide-react';
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
-import { Button, DateInput, LoadingSpinner } from '@/components';
-import { useGetGeneralBanksQuery } from '@/services/general.service';
+import { Button, DateInput, DateRangePresets, LoadingSpinner } from '@/components';
+import { AZ_I18N } from '@/i18n/az';
 import {
   useGetWorldmapFilterOptionsQuery,
   useGetWorldmapFilterQuery,
@@ -59,6 +61,12 @@ import {
   PageLoading,
   StatCard,
 } from '../_data-page-ui';
+import {
+  computeWorldmapAverageAmount,
+  getVisibleFlowArcs,
+  toggleCountrySelection,
+  type WorldmapLegendFilter,
+} from './_utils';
 
 const METRIC_OPTIONS: Array<{ value: Metric; label: string }> = [
   { value: 'turnover', label: 'Dövriyyə' },
@@ -88,6 +96,7 @@ export function formatMetricValue(
 type Flow = {
   id: string;
   sourceCountry: string;
+  sourceCountryCategory: string | null;
   targetCountry: string;
   sourcePosition: [number, number];
   targetPosition: [number, number];
@@ -339,7 +348,7 @@ const WORLD_EXTRA_FILTER_FIELDS = [
   { key: 'IsIssuingCategory', optKey: 'isIssuingCategories', label: 'İssuing kateqoriyası', placeholder: 'Bütün kateqoriyalar' },
   { key: 'CardProductTypeCategory', optKey: 'cardProductTypeCategories', label: 'Məhsul tipi', placeholder: 'Bütün məhsul tipləri' },
   { key: 'CardAccountCurrency', optKey: 'cardAccountCurrencies', label: 'Valyuta', placeholder: 'Bütün valyutalar' },
-  { key: 'SourceBankName', optKey: 'sourceBankNames', label: 'Mənbə bank adı', placeholder: 'Bütün banklar' },
+  { key: 'SourceBankName', optKey: 'sourceBankNames', label: AZ_I18N.worldmap.bankSource, placeholder: 'Bütün banklar' },
   { key: 'AcquiringDeviceType', optKey: 'acquiringDeviceTypes', label: 'Acquiring qurğu', placeholder: 'Bütün qurğular' },
   { key: 'TransGroup', optKey: 'transGroups', label: 'Əməliyyat qrupları', placeholder: 'Bütün qruplar' },
   { key: 'OperationType', optKey: 'operationTypes', label: 'Əməliyyat tipləri', placeholder: 'Bütün tiplər' },
@@ -354,6 +363,13 @@ const WorldmapPage: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [mapMode, setMapMode] = useState<MapMode>('flow');
+  const [showFlowLines, setShowFlowLines] = useState(false);
+  const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
+  const [legendFilter, setLegendFilter] = useState<WorldmapLegendFilter>({
+    foreign: true,
+    domestic: true,
+    intraCountry: true,
+  });
   const [baseMapStyle, setBaseMapStyle] = useState<BaseMapStyle>(
     isDark ? 'dark' : 'light'
   );
@@ -419,7 +435,6 @@ const WorldmapPage: React.FC = () => {
   const sourceLongitudeNumber = parseNumberFilter(sourceLongitudeFilter);
   const targetLatitudeNumber = parseNumberFilter(targetLatitudeFilter);
   const targetLongitudeNumber = parseNumberFilter(targetLongitudeFilter);
-  const { data: banks = [], isLoading: banksLoading } = useGetGeneralBanksQuery();
   const { data: worldFilterOptions, isLoading: worldExtraLoading } =
     useGetWorldmapFilterOptionsQuery();
   const activeExtraParams = useMemo(() => {
@@ -432,7 +447,7 @@ const WorldmapPage: React.FC = () => {
   const { data, isLoading, isError, isFetching } = useGetWorldmapFilterQuery({
     ...(startDate ? { StartDate: startDate } : {}),
     ...(endDate ? { EndDate: endDate } : {}),
-    ...(bankId ? { BankName: bankId } : {}),
+    ...(bankId ? { TargetBankName: bankId } : {}),
     ...(sourceCountry ? { SourceCountry: sourceCountry } : {}),
     ...(sourceCountryCategory ? { SourceCountryCategory: sourceCountryCategory } : {}),
     ...(targetCountry ? { TargetCountry: targetCountry } : {}),
@@ -509,6 +524,7 @@ const WorldmapPage: React.FC = () => {
     setDraftTargetLongitudeFilter(targetLongitudeFilter);
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
+    setDraftExtraFilters(extraFilters);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -521,6 +537,7 @@ const WorldmapPage: React.FC = () => {
   }, [
     bankId,
     endDate,
+    extraFilters,
     filterDrawerOpen,
     isAcquiring,
     isIssuing,
@@ -653,6 +670,7 @@ const WorldmapPage: React.FC = () => {
         flowMap.set(flowKey, {
           id: flowKey,
           sourceCountry,
+          sourceCountryCategory: item.sourceCountryCategory ?? null,
           targetCountry,
           sourcePosition,
           targetPosition,
@@ -738,12 +756,19 @@ const WorldmapPage: React.FC = () => {
     () => rows.reduce((sum, item) => sum + item.totalCount, 0),
     [rows]
   );
+  const resolvedTotalAmount = data?.totalAmount ?? totalAmount;
+  const resolvedTotalOperations = data?.totalOperations ?? totalOperations;
+  const averageAmount = useMemo(
+    () =>
+      computeWorldmapAverageAmount(
+        data?.averageAmount,
+        resolvedTotalAmount,
+        resolvedTotalOperations
+      ),
+    [data?.averageAmount, resolvedTotalAmount, resolvedTotalOperations]
+  );
   const foreignFlows = useMemo(
     () => rows.filter((item) => item.sourceCountryCategory === 'Foreign').length,
-    [rows]
-  );
-  const uniqueBanks = useMemo(
-    () => new Set(rows.map((item) => item.bankName).filter(Boolean)).size,
     [rows]
   );
   const quantizedZoom = Math.round((viewState.zoom ?? 1.35) * 2) / 2;
@@ -869,13 +894,13 @@ const WorldmapPage: React.FC = () => {
     [mapData.paymentSummary, metric]
   );
   const bankOptions = useMemo(() => {
-    const options = banks
-      .filter((bank) => bank.id && bank.bankName)
-      .map((bank) => ({
-        label: bank.bankName,
-        value: bank.id,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'az'));
+    const names = worldFilterOptions?.targetBankNames ?? [];
+    const options = [...new Set(names.map((name) => name.trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'az'))
+      .map((name) => ({
+        label: name,
+        value: name,
+      }));
 
     const fallbackBankId = draftBankId || bankId;
 
@@ -884,7 +909,7 @@ const WorldmapPage: React.FC = () => {
     }
 
     return options;
-  }, [bankId, banks, draftBankId]);
+  }, [bankId, draftBankId, worldFilterOptions?.targetBankNames]);
   const sourceCountryOptions = useMemo(
     () => ensureSelectedOption(sourceCountryOptionCache, draftSourceCountry),
     [draftSourceCountry, sourceCountryOptionCache]
@@ -1050,11 +1075,25 @@ const WorldmapPage: React.FC = () => {
       ];
     }
 
+    const visibleArcs = getVisibleFlowArcs(
+      mapData.flows,
+      showFlowLines,
+      selectedCountries,
+      legendFilter
+    );
+    const selectedCountrySet = new Set(
+      selectedCountries.map((country) => country.trim().toLowerCase())
+    );
+    const visibleCountryPoints = mapData.countryPoints.filter((point) =>
+      point.category === 'Daxili' ? legendFilter.domestic : legendFilter.foreign
+    );
+
     return [
       ...baseLayers,
       new ArcLayer<Flow>({
         id: 'worldmap-arcs',
-        data: mapData.flows.filter((flow) => !flow.isDomestic),
+        data: visibleArcs,
+        visible: visibleArcs.length > 0,
         getSourcePosition: (flow) => flow.sourcePosition,
         getTargetPosition: (flow) => flow.targetPosition,
         getSourceColor: arcColor,
@@ -1066,6 +1105,7 @@ const WorldmapPage: React.FC = () => {
       new ScatterplotLayer<Flow>({
         id: 'worldmap-domestic-flows',
         data: mapData.flows.filter((flow) => flow.isDomestic),
+        visible: legendFilter.intraCountry,
         getPosition: (flow) => flow.targetPosition,
         getRadius: (flow) =>
           95_000 + Math.sqrt(flow.totalAmount / mapData.maxAmount) * 255_000,
@@ -1079,22 +1119,39 @@ const WorldmapPage: React.FC = () => {
       }),
       new ScatterplotLayer<CountryPoint>({
         id: 'worldmap-country-points',
-        data: mapData.countryPoints,
+        data: visibleCountryPoints,
         getPosition: (point) => point.position,
         getRadius: (point) =>
           50_000 + Math.sqrt(point.totalAmount / mapData.maxCountryAmount) * 165_000,
         getFillColor: (point) =>
           point.category === 'Daxili' ? domesticPointColor : foreignPointColor,
-        getLineColor: [255, 255, 255, 240],
+        getLineColor: (point) =>
+          selectedCountrySet.has(point.country.trim().toLowerCase())
+            ? [250, 204, 21, 255]
+            : [255, 255, 255, 240],
+        getLineWidth: (point) =>
+          selectedCountrySet.has(point.country.trim().toLowerCase()) ? 3 : 1,
+        lineWidthUnits: 'pixels',
         radiusMinPixels: 5,
         radiusMaxPixels: 18,
-        lineWidthMinPixels: 1,
         stroked: true,
         pickable: true,
+        updateTriggers: {
+          getLineColor: [selectedCountries],
+          getLineWidth: [selectedCountries],
+        },
+        onClick: (info) => {
+          const point = info.object as CountryPoint | undefined;
+          if (point?.country) {
+            setSelectedCountries((current) =>
+              toggleCountrySelection(current, point.country)
+            );
+          }
+        },
       }),
       new TextLayer<CountryPoint>({
         id: 'worldmap-labels',
-        data: mapData.countryPoints.slice(0, 8),
+        data: visibleCountryPoints.slice(0, 8),
         getPosition: (point) => point.position,
         getText: (point) => point.country,
         getSize: 12,
@@ -1110,9 +1167,12 @@ const WorldmapPage: React.FC = () => {
     heatmapPoints,
     clusteredHeatmapPoints,
     isDark,
+    legendFilter,
     mapData,
     mapMode,
     maxHeatmapWeight,
+    selectedCountries,
+    showFlowLines,
   ]);
 
   const getTooltip = useCallback(
@@ -1477,11 +1537,11 @@ const WorldmapPage: React.FC = () => {
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 <div className="grid gap-3">
                   <label className="space-y-1.5 text-sm font-medium">
-                    <span className={mutedText}>Bank</span>
+                    <span className={mutedText}>{AZ_I18N.worldmap.bankTarget}</span>
                     <Select
                       inputId="worldmap-filter-bank"
                       isClearable
-                      isLoading={banksLoading}
+                      isLoading={worldExtraLoading}
                       noOptionsMessage={() => 'Bank tapılmadı'}
                       onChange={(option: SingleValue<SelectOption>) =>
                         setDraftBankId(option?.value ?? '')
@@ -1572,6 +1632,16 @@ const WorldmapPage: React.FC = () => {
                       />
                     </label>
                   </div>
+
+                  <DateRangePresets
+                    accent="cyan"
+                    dateFrom={draftStartDate}
+                    dateTo={draftEndDate}
+                    onSelect={({ dateFrom, dateTo }) => {
+                      setDraftStartDate(dateFrom);
+                      setDraftEndDate(dateTo);
+                    }}
+                  />
 
                   <label className="space-y-1.5 text-sm font-medium">
                     <span className={mutedText}>Başlanğıc tarix</span>
@@ -1831,26 +1901,40 @@ const WorldmapPage: React.FC = () => {
               value={
                 metric === 'average'
                   ? formatMetricValue(
-                      totalOperations > 0 ? totalAmount / totalOperations : 0,
+                      resolvedTotalOperations > 0
+                        ? resolvedTotalAmount / resolvedTotalOperations
+                        : 0,
                       'average',
                       amountUnit
                     )
-                  : formatMetricValue(totalAmount, 'turnover', amountUnit)
+                  : formatMetricValue(resolvedTotalAmount, 'turnover', amountUnit)
               }
               title={
                 metric === 'average'
                   ? formatExactAmount(
-                      totalOperations > 0 ? totalAmount / totalOperations : 0
+                      resolvedTotalOperations > 0
+                        ? resolvedTotalAmount / resolvedTotalOperations
+                        : 0
                     )
-                  : formatExactAmount(totalAmount)
+                  : formatExactAmount(resolvedTotalAmount)
               }
             />
             <StatCard
               label="Əməliyyat sayı"
-              value={formatCountByUnit(totalOperations, amountUnit)}
-              title={formatCount(totalOperations)}
+              value={formatCountByUnit(resolvedTotalOperations, amountUnit)}
+              title={formatCount(resolvedTotalOperations)}
             />
-            <StatCard label="Aktiv bank" value={formatNumber(uniqueBanks)} />
+            <StatCard
+              label={AZ_I18N.worldmap.averageAmount}
+              value={
+                averageAmount == null
+                  ? '—'
+                  : formatMetricValue(averageAmount, 'average', amountUnit)
+              }
+              title={
+                averageAmount == null ? '—' : formatExactAmount(averageAmount)
+              }
+            />
           </div>
 
           <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -1872,7 +1956,9 @@ const WorldmapPage: React.FC = () => {
                   </h2>
                   <p className={['mt-1 text-sm', mutedText].join(' ')}>
                     {mapMode === 'flow'
-                      ? 'Xətt qalınlığı məbləğə, marker ölçüsü ölkə üzrə ümumi həcmə görədir.'
+                      ? showFlowLines || selectedCountries.length > 0
+                        ? AZ_I18N.worldmap.flowHintVisible
+                        : AZ_I18N.worldmap.flowHintHidden
                       : 'İstilik xəritəsinin rəngi və sıxlığı ölkələr üzrə əməliyyat həcmini göstərir.'}
                   </p>
                 </div>
@@ -2010,7 +2096,7 @@ const WorldmapPage: React.FC = () => {
                 )}
                 <div
                   className={[
-                    'absolute bottom-4 right-4 z-10 flex max-w-[calc(100%-2rem)] flex-wrap justify-end gap-2 rounded-lg border px-3 py-2 text-xs font-medium shadow-lg backdrop-blur',
+                    'absolute bottom-4 right-4 z-10 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-2 rounded-lg border px-3 py-2 text-xs font-medium shadow-lg backdrop-blur',
                     isDark
                       ? 'border-slate-700 bg-slate-950/90'
                       : 'border-slate-200 bg-white/95',
@@ -2018,15 +2104,90 @@ const WorldmapPage: React.FC = () => {
                 >
                   {mapMode === 'flow' ? (
                     <>
-                      <span className="rounded-full bg-cyan-500/15 px-3 py-1 text-cyan-500">
-                        Xarici
-                      </span>
-                      <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-500">
-                        Daxili
-                      </span>
-                      <span className="rounded-full bg-amber-500/15 px-3 py-1 text-amber-500">
-                        Ölkədaxili
-                      </span>
+                      <button
+                        type="button"
+                        aria-pressed={showFlowLines}
+                        onClick={() => setShowFlowLines((current) => !current)}
+                        className={[
+                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold transition',
+                          showFlowLines
+                            ? 'border-cyan-500 bg-cyan-500 text-white shadow-sm'
+                            : isDark
+                              ? 'border-slate-700 bg-slate-900 text-slate-300 hover:border-cyan-500/60 hover:text-white'
+                              : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-cyan-500/60 hover:text-slate-950',
+                        ].join(' ')}
+                      >
+                        {showFlowLines ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <Eye className="h-3.5 w-3.5" />
+                        )}
+                        {showFlowLines
+                          ? AZ_I18N.worldmap.hideFlowLines
+                          : AZ_I18N.worldmap.showFlowLines}
+                      </button>
+
+                      {selectedCountries.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedCountries([])}
+                          className={[
+                            'inline-flex items-center gap-1 rounded-full border px-3 py-1 font-semibold transition',
+                            isDark
+                              ? 'border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                              : 'border-amber-400 bg-amber-50 text-amber-700 hover:bg-amber-100',
+                          ].join(' ')}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          {AZ_I18N.worldmap.clearSelection} ({selectedCountries.length})
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        aria-pressed={legendFilter.foreign}
+                        onClick={() =>
+                          setLegendFilter((prev) => ({ ...prev, foreign: !prev.foreign }))
+                        }
+                        className={[
+                          'rounded-full bg-cyan-500/15 px-3 py-1 text-cyan-500 transition',
+                          legendFilter.foreign ? '' : 'opacity-40 line-through',
+                        ].join(' ')}
+                      >
+                        {AZ_I18N.worldmap.legendForeign}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={legendFilter.domestic}
+                        onClick={() =>
+                          setLegendFilter((prev) => ({
+                            ...prev,
+                            domestic: !prev.domestic,
+                          }))
+                        }
+                        className={[
+                          'rounded-full bg-emerald-500/15 px-3 py-1 text-emerald-500 transition',
+                          legendFilter.domestic ? '' : 'opacity-40 line-through',
+                        ].join(' ')}
+                      >
+                        {AZ_I18N.worldmap.legendDomestic}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={legendFilter.intraCountry}
+                        onClick={() =>
+                          setLegendFilter((prev) => ({
+                            ...prev,
+                            intraCountry: !prev.intraCountry,
+                          }))
+                        }
+                        className={[
+                          'rounded-full bg-amber-500/15 px-3 py-1 text-amber-500 transition',
+                          legendFilter.intraCountry ? '' : 'opacity-40 line-through',
+                        ].join(' ')}
+                      >
+                        {AZ_I18N.worldmap.legendIntraCountry}
+                      </button>
                     </>
                   ) : (
                     <>

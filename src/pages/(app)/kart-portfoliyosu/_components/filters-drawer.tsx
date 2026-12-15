@@ -8,7 +8,8 @@ import Select, {
   type StylesConfig,
 } from 'react-select';
 
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
+import { AZ_I18N } from '@/i18n/az';
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { FILTER_FIELDS } from '../_constants';
 import type { CardDimension } from '@/types/cards.type';
@@ -25,6 +26,7 @@ export function FiltersDrawer({ filters }: { filters: CardFiltersController }) {
   const {
     isOpen,
     setOpen,
+    latestHint,
     options,
     selected,
     setDraftField,
@@ -196,7 +198,7 @@ export function FiltersDrawer({ filters }: { filters: CardFiltersController }) {
             <div>
               <h2 className="font-semibold">Filterlər</h2>
               <p className={['text-sm', muted].join(' ')}>
-                Kart portfelini bank, sistem, məhsul və tarix aralığı üzrə süzün.
+                {AZ_I18N.cardActivity.filterDescription}
               </p>
             </div>
           </div>
@@ -277,6 +279,16 @@ export function FiltersDrawer({ filters }: { filters: CardFiltersController }) {
                 )}
               </label>
             ))}
+
+            <DateRangePresets
+              dateFrom={draftDateFromInput}
+              dateTo={draftDateToInput}
+              latestHint={latestHint}
+              onSelect={({ dateFrom, dateTo }) => {
+                setDraftDateFromInput(dateFrom);
+                setDraftDateToInput(dateTo);
+              }}
+            />
 
             <label className="space-y-1.5 text-sm font-medium">
               <span className={muted}>Başlanğıc ay</span>

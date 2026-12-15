@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
-import { Button, DateInput } from '@/components';
+import { Button, DateInput, DateRangePresets } from '@/components';
 import {
   useGetAzmapBanksQuery,
   useGetAzmapCitiesQuery,
@@ -970,6 +970,16 @@ const AzmapPage: React.FC = () => {
                       value={selectedDraftRegion}
                     />
                   </label>
+
+                  <DateRangePresets
+                    accent="cyan"
+                    dateFrom={draftStartDate}
+                    dateTo={draftEndDate}
+                    onSelect={({ dateFrom, dateTo }) => {
+                      setDraftStartDate(dateFrom);
+                      setDraftEndDate(dateTo);
+                    }}
+                  />
 
                   <label className="space-y-1.5 text-sm font-medium">
                     <span className={mutedText}>Başlanğıc tarix</span>

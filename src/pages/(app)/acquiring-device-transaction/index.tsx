@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AZ_I18N } from '@/i18n/az';
 
 import { BarChartCard } from './_components/bar-chart-card';
 import { DashboardToolbar } from './_components/dashboard-toolbar';
@@ -42,6 +44,36 @@ const AcquiringDeviceTransactionPage: React.FC = () => {
         granularity={granularity}
         onGranularityChange={setGranularity}
       />
+
+      {dashboard.isFetching && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="inline-flex items-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-500"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <span>{AZ_I18N.acquiring.loading}</span>
+        </div>
+      )}
+
+      {dashboard.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-400"
+        >
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{AZ_I18N.acquiring.error}</span>
+          </span>
+          <button
+            type="button"
+            onClick={dashboard.refetch}
+            className="rounded-md border border-rose-400/50 px-3 py-1 text-xs font-semibold hover:bg-rose-500/20"
+          >
+            {AZ_I18N.acquiring.retry}
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
@@ -88,6 +120,7 @@ const AcquiringDeviceTransactionPage: React.FC = () => {
             cards={dashboard.deviceCards}
             metricLabel={metricLabel}
             onToggle={filters.toggleDeviceType}
+            isFetching={dashboard.isFetching}
           />
         </div>
       </div>

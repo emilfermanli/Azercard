@@ -16,6 +16,8 @@ import {
   WalletCards,
 } from 'lucide-react';
 
+import { AZ_I18N } from '@/i18n/az';
+
 export type NavLinkItem = {
   path: string;
   label: string;
@@ -70,7 +72,7 @@ export const navLinks: NavLinkItem[] = [
   },
   {
     path: '/kart-portfoliyosu',
-    label: 'Kart portfoliyosu',
+    label: AZ_I18N.nav.cardActivity,
     icon: Wallet,
   },
   {

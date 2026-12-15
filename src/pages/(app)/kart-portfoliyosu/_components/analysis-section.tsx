@@ -1,4 +1,5 @@
 import { Loading, LoadingSpinner } from '@/components';
+import { AZ_I18N } from '@/i18n/az';
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import type { CardDimension } from '@/types/cards.type';
 import type { DisplayRow } from '../_types';
@@ -49,9 +50,9 @@ export function AnalysisSection({
       style={style}
     >
       <div>
-        <h1 className="text-2xl font-bold">Kart portfoliyosu</h1>
+        <h1 className="text-2xl font-bold">{AZ_I18N.cardActivity.title}</h1>
         <p className={['mt-1 text-sm', muted].join(' ')}>
-          Ödəniş sistemləri və göstəricilər üzrə kart portfeli
+          {AZ_I18N.cardActivity.subtitle}
         </p>
       </div>
 

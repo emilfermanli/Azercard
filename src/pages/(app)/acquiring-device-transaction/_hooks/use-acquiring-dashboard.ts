@@ -56,50 +56,64 @@ export function useAcquiringDashboard({
   const debouncedGranularity = useDebouncedValue(granularity, 150);
   const debouncedApiFilters = useDebouncedValue(apiFilters, 150);
   const category = METRIC_API_CATEGORY[debouncedMetric];
-  const ready = Boolean(fromDate && toDate);
 
-  const { data: dashboard, isFetching: isDashboardFetching } =
-    useGetAcquiringDashboardQuery(
-      {
-        FromDate: fromDate ?? '',
-        ToDate: toDate ?? '',
-        Category: category,
-        AmountUnit: 'Min',
-        ...debouncedApiFilters,
-      },
-      { skip: !ready }
-    );
+  const {
+    data: dashboard,
+    isFetching: isDashboardFetching,
+    isError: isDashboardError,
+    refetch: refetchDashboard,
+  } = useGetAcquiringDashboardQuery({
+    ...(fromDate ? { FromDate: fromDate } : {}),
+    ...(toDate ? { ToDate: toDate } : {}),
+    Category: category,
+    AmountUnit: 'Min',
+    ...debouncedApiFilters,
+  });
 
-  const { data: trend, isFetching: isTrendFetching } = useGetAcquiringTrendQuery(
-    {
-      Dimension: TREND_AGG_DIMENSION,
-      Granularity: debouncedGranularity,
-      FromDate: fromDate ?? '',
-      ToDate: toDate ?? '',
-      Category: category,
-      AmountUnit: 'Min',
-      ...debouncedApiFilters,
-    },
-    { skip: !ready }
-  );
+  const {
+    data: trend,
+    isFetching: isTrendFetching,
+    isError: isTrendError,
+    refetch: refetchTrend,
+  } = useGetAcquiringTrendQuery({
+    Dimension: TREND_AGG_DIMENSION,
+    Granularity: debouncedGranularity,
+    ...(fromDate ? { FromDate: fromDate } : {}),
+    ...(toDate ? { ToDate: toDate } : {}),
+    Category: category,
+    AmountUnit: 'Min',
+    ...debouncedApiFilters,
+  });
 
   // Sağ rəngli qurğu kartları (deviceSummary).
   const deviceCards = useMemo<DeviceCard[]>(() => {
     const items = dashboard?.deviceSummary ?? [];
     const totalVolume = items.reduce((sum, item) => sum + item.volume, 0);
+    const activeUpper = activeDeviceType?.trim().toUpperCase() ?? null;
     return items.map((item, index) => ({
       type: item.deviceType,
       value: formatMetric(pickDeviceMetric(item, metric), metric, amountUnit),
       share: totalVolume ? `${Math.round((item.volume / totalVolume) * 100)}%` : '—',
       tone: DEVICE_TONES[item.deviceType] ?? 'from-slate-500 to-slate-600',
       color: deviceColor(item.deviceType, index),
-      active: activeDeviceType === item.deviceType,
+      active: Boolean(
+        activeUpper && item.deviceType.trim().toUpperCase() === activeUpper
+      ),
     }));
   }, [dashboard, metric, amountUnit, activeDeviceType]);
 
-  // Yekun göstərici (seçilmiş kateqoriya üzrə cəm).
+  // Yekun göstərici (aktiv qurğu və ya bütün qurğular üzrə cəm).
   const totalValue = useMemo(() => {
-    const items = dashboard?.deviceSummary ?? [];
+    const allItems = dashboard?.deviceSummary ?? [];
+    const selectedTypes = new Set(
+      (apiFilters.AcquiringDeviceTypes ?? []).map((item) => item.trim().toUpperCase())
+    );
+    const items =
+      selectedTypes.size > 0
+        ? allItems.filter((item) =>
+            selectedTypes.has(item.deviceType.trim().toUpperCase())
+          )
+        : allItems;
     if (!items.length) return '—';
     if (metric === 'average') {
       const volume = items.reduce((sum, item) => sum + item.volume, 0);
@@ -108,7 +122,7 @@ export function useAcquiringDashboard({
     }
     const total = items.reduce((sum, item) => sum + pickDeviceMetric(item, metric), 0);
     return formatMetric(total, metric, amountUnit);
-  }, [dashboard, metric, amountUnit]);
+  }, [dashboard, apiFilters.AcquiringDeviceTypes, metric, amountUnit]);
 
   // Qrafik 1 — pay (donut), qurğu tipi üzrə.
   const pieData = useMemo<PieDatum[]>(
@@ -221,5 +235,12 @@ export function useAcquiringDashboard({
     trendData,
     hasForecast,
     isFetching: isDashboardFetching || isTrendFetching,
+    isDashboardFetching,
+    isTrendFetching,
+    isError: isDashboardError || isTrendError,
+    refetch: () => {
+      refetchDashboard();
+      refetchTrend();
+    },
   };
 }

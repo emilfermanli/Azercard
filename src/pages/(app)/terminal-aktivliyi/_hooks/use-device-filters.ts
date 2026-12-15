@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   useGetDevicesFiltersQuery,
   useGetDevicesLatestMonthQuery,
 } from '@/services/devices.service';
 import type { DeviceBaseFilters } from '@/types/devices.type';
+import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
 import {
   SHARE_DIMENSION_DEFAULT,
   SHARE_DIMENSION_OPTIONS,
   type ShareDimensionValue,
 } from '../_constants';
 import type { SelectOption } from '../_types';
-import { toDateInput, toDateTime } from '../_utils';
+import { toDateTime } from '../_utils';
 
 function toOptions(values: string[] = []): SelectOption[] {
   const seen = new Set<string>();
@@ -26,7 +27,7 @@ function toOptions(values: string[] = []): SelectOption[] {
 }
 
 /**
- * Kart aktivliyi filtrlərinin bütün vəziyyəti:
+ * Terminal aktivliyi filtrlərinin bütün vəziyyəti:
  * tətbiq olunmuş dəyərlər + qaralama (draft) + dropdown seçimləri + handler-lər.
  * Data layer üçün `reportMonth`, `prevMonth`, tarix aralığı və `queryFilters` verir.
  */
@@ -34,6 +35,13 @@ export function useDeviceFilters() {
   const { data: latestMonth } = useGetDevicesLatestMonthQuery();
   const latestReportMonth = latestMonth?.reportMonth;
   const { data: filtersData } = useGetDevicesFiltersQuery();
+
+  const defaultRange = useMemo(
+    () => getLast12CompletedMonthsRange(latestReportMonth),
+    [latestReportMonth]
+  );
+  const defaultFromInput = defaultRange.dateFrom;
+  const defaultToInput = defaultRange.dateTo;
 
   const [isOpen, setOpen] = useState(false);
 
@@ -46,9 +54,10 @@ export function useDeviceFilters() {
   const [shareDimension, setShareDimension] = useState<ShareDimensionValue>(
     SHARE_DIMENSION_DEFAULT
   );
-  // Matris tarix aralığı — boş = ən son ay; Son həm də reportMonth mənbəyidir.
-  const [dateFromInput, setDateFromInput] = useState('');
-  const [dateToInput, setDateToInput] = useState('');
+  // Matris tarix aralığı — default son 12 tamamlanmış ay; boş buraxıldıqda Tam dövr.
+  const datesTouchedRef = useRef(false);
+  const [dateFromInput, setDateFromInput] = useState(defaultFromInput);
+  const [dateToInput, setDateToInput] = useState(defaultToInput);
 
   // Qaralama (drawer-dakı seçimlər, "Təsdiq"ə qədər).
   const [draftBankNames, setDraftBankNames] = useState<string[]>([]);
@@ -58,16 +67,20 @@ export function useDeviceFilters() {
   const [draftShareDimension, setDraftShareDimension] = useState<ShareDimensionValue>(
     SHARE_DIMENSION_DEFAULT
   );
-  const [draftDateFromInput, setDraftDateFromInput] = useState('');
-  const [draftDateToInput, setDraftDateToInput] = useState('');
+  const [draftDateFromInput, setDraftDateFromInput] = useState(defaultFromInput);
+  const [draftDateToInput, setDraftDateToInput] = useState(defaultToInput);
 
-  const latestInput = toDateInput(latestReportMonth);
+  useEffect(() => {
+    if (!datesTouchedRef.current) {
+      setDateFromInput(defaultFromInput);
+      setDateToInput(defaultToInput);
+      setDraftDateFromInput(defaultFromInput);
+      setDraftDateToInput(defaultToInput);
+    }
+  }, [defaultFromInput, defaultToInput]);
 
-  // Matris tarix aralığı (boş olduqda ən son aya düşür).
-  const effectiveDateFrom = dateFromInput || latestInput;
-  const effectiveDateTo = dateToInput || latestInput;
-  const xyDateFrom = effectiveDateFrom ? toDateTime(effectiveDateFrom) : undefined;
-  const xyDateTo = effectiveDateTo ? toDateTime(effectiveDateTo) : undefined;
+  const xyDateFrom = dateFromInput ? toDateTime(dateFromInput) : undefined;
+  const xyDateTo = dateToInput ? toDateTime(dateToInput) : undefined;
 
   // Matris (xy-analysis) üçün filtrlər — çox seçimli massivlər (boşları atılır).
   const queryFilters = useMemo<DeviceBaseFilters>(
@@ -100,7 +113,7 @@ export function useDeviceFilters() {
   };
 
   const isCustomRange = (from: string, to: string) =>
-    Boolean((from && from !== latestInput) || (to && to !== latestInput));
+    from !== defaultFromInput || to !== defaultToInput;
 
   const hasActiveFilters = Boolean(
     bankNames.length ||
@@ -127,8 +140,8 @@ export function useDeviceFilters() {
       setDraftMccNames(mccNames);
       setDraftRetailCategories(retailCategories);
       setDraftShareDimension(shareDimension);
-      setDraftDateFromInput(dateFromInput || latestInput);
-      setDraftDateToInput(dateToInput || latestInput);
+      setDraftDateFromInput(dateFromInput);
+      setDraftDateToInput(dateToInput);
     }
   }, [
     isOpen,
@@ -139,10 +152,10 @@ export function useDeviceFilters() {
     shareDimension,
     dateFromInput,
     dateToInput,
-    latestInput,
   ]);
 
   const apply = () => {
+    datesTouchedRef.current = true;
     setBankNames(draftBankNames);
     setRegionNames(draftRegionNames);
     setMccNames(draftMccNames);
@@ -153,26 +166,27 @@ export function useDeviceFilters() {
       draftDateFromInput && draftDateToInput && draftDateFromInput > draftDateToInput
         ? [draftDateToInput, draftDateFromInput]
         : [draftDateFromInput, draftDateToInput];
-    setDateFromInput(from !== latestInput ? from : '');
-    setDateToInput(to !== latestInput ? to : '');
+    setDateFromInput(from);
+    setDateToInput(to);
     setOpen(false);
   };
 
   const reset = () => {
+    datesTouchedRef.current = false;
     setBankNames([]);
     setRegionNames([]);
     setMccNames([]);
     setRetailCategories([]);
     setShareDimension(SHARE_DIMENSION_DEFAULT);
-    setDateFromInput('');
-    setDateToInput('');
+    setDateFromInput(defaultFromInput);
+    setDateToInput(defaultToInput);
     setDraftBankNames([]);
     setDraftRegionNames([]);
     setDraftMccNames([]);
     setDraftRetailCategories([]);
     setDraftShareDimension(SHARE_DIMENSION_DEFAULT);
-    setDraftDateFromInput(latestInput);
-    setDraftDateToInput(latestInput);
+    setDraftDateFromInput(defaultFromInput);
+    setDraftDateToInput(defaultToInput);
     setOpen(false);
   };
 
@@ -180,6 +194,7 @@ export function useDeviceFilters() {
     // data layer
     xyDateFrom,
     xyDateTo,
+    latestHint: latestReportMonth,
     queryFilters,
     shareDimension,
     // drawer

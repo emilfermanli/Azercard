@@ -11,6 +11,7 @@ type PickerView = 'days' | 'months' | 'years';
 type DatePickerPanelProps = {
   value: string;
   onChange: (value: string) => void;
+  onClear?: () => void;
   min?: string;
   max?: string;
 };
@@ -65,7 +66,13 @@ function getInitialFocus(value: string) {
   return { year: parsed.getFullYear(), monthIndex: parsed.getMonth() };
 }
 
-export function DatePickerPanel({ value, onChange, min, max }: DatePickerPanelProps) {
+export function DatePickerPanel({
+  value,
+  onChange,
+  onClear,
+  min,
+  max,
+}: DatePickerPanelProps) {
   const isDark = useShellTheme();
   const initialFocus = getInitialFocus(value);
   const [view, setView] = useState<PickerView>('days');
@@ -361,6 +368,28 @@ export function DatePickerPanel({ value, onChange, min, max }: DatePickerPanelPr
           </div>
         )}
       </div>
+
+      {onClear && value && (
+        <div
+          className={cn(
+            'mt-3 flex justify-end border-t pt-2',
+            isDark ? 'border-slate-800' : 'border-slate-200'
+          )}
+        >
+          <button
+            type="button"
+            onClick={onClear}
+            className={cn(
+              'rounded-md px-2.5 py-1 text-xs font-medium transition',
+              isDark
+                ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            )}
+          >
+            Təmizlə
+          </button>
+        </div>
+      )}
     </div>
   );
 }

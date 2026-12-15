@@ -26,7 +26,7 @@ type DistributionPanelProps = {
   onClose: () => void;
   pieData: PieDatum[];
   trendChartData: TrendDatum[];
-  trendLabel: string;
+  trendCaption: string;
   style?: React.CSSProperties;
 };
 
@@ -38,7 +38,7 @@ export function DistributionPanel({
   onClose,
   pieData,
   trendChartData,
-  trendLabel,
+  trendCaption,
   style,
 }: DistributionPanelProps) {
   const isDark = useShellTheme();
@@ -172,7 +172,8 @@ export function DistributionPanel({
                   tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }}
                 />
                 <YAxis
-                  width={54}
+                  domain={[0, 'auto']}
+                  width={64}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={formatCompactCount}
@@ -196,7 +197,7 @@ export function DistributionPanel({
       <p className={['mt-4 text-sm leading-6', muted].join(' ')}>
         {mode === 'share'
           ? 'Seçilmiş filtrlər üzrə ödəniş sistemlərinin ümumi kart sayındakı payı.'
-          : `"${trendLabel || '—'}" ödəniş sistemi üzrə son aylarda kart sayı.`}
+          : trendCaption}
       </p>
     </aside>
   );

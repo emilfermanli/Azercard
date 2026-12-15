@@ -1,10 +1,20 @@
 # Rendered by nginx's docker-entrypoint (envsubst) into /etc/nginx/conf.d/default.conf
 # Variables: ${API_UPSTREAM} ${SERVER_NAME}
+# NOTE: Deploying this file requires rebuilding/restarting the azericard-web container.
+
+log_format timing_combined '$remote_addr - $remote_user [$time_local] '
+                           '"$request" $status $body_bytes_sent '
+                           '"$http_referer" "$http_user_agent" '
+                           'rt=$request_time uct="$upstream_connect_time" '
+                           'urt="$upstream_response_time" ustatus="$upstream_status" '
+                           'req_id=$request_id';
 
 server {
     listen       80;
     listen  [::]:80;
     server_name  ${SERVER_NAME};
+
+    access_log   /dev/stdout timing_combined;
 
     root   /usr/share/nginx/html;
     index  index.html;
@@ -40,6 +50,7 @@ server {
         proxy_set_header X-Real-IP         $remote_addr;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id      $request_id;
         proxy_set_header Connection        "";
 
         proxy_connect_timeout 30s;

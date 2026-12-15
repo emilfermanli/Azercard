@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
 import type { AppDispatch, RootState } from '@/store/index';
-import { setAuthUser } from '@/store/features/auth.slice';
+import { logout, setAuthUser } from '@/store/features/auth.slice';
 import { useGetCurrentUserDataQuery } from '@/services/auth.service';
+import { isAccessTokenExpired } from '@/utils/jwt';
 
 import { ShellThemeContext } from './shell-theme-context';
 import { Sidebar } from './sidebar';
@@ -18,16 +19,30 @@ export function AppShell({ children }: Props) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isDark, setIsDark] = useState(true);
 
-  const accessToken = useSelector((s: RootState) => s.auth?.data?.accessToken);
-  const { data: profileUser } = useGetCurrentUserDataQuery(undefined, {
-    skip: !accessToken,
-  });
+  const authData = useSelector((s: RootState) => s.auth?.data);
+  const accessToken = authData?.accessToken;
+  const tokenExpired = isAccessTokenExpired(
+    accessToken,
+    authData?.accessTokenExpireDate,
+  );
+  const { data: profileUser, isError: isAuthError } =
+    useGetCurrentUserDataQuery(undefined, {
+      skip: !accessToken || tokenExpired,
+    });
 
   useEffect(() => {
+    if (tokenExpired || isAuthError) {
+      dispatch(logout());
+      return;
+    }
     if (profileUser) {
       dispatch(setAuthUser(profileUser));
     }
-  }, [profileUser, dispatch]);
+  }, [profileUser, tokenExpired, isAuthError, dispatch]);
+
+  if (!accessToken || tokenExpired || isAuthError) {
+    return null;
+  }
 
   return (
     <ShellThemeContext.Provider value={isDark}>

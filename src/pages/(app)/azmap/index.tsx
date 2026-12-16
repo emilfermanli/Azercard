@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import Select, { type SingleValue, type StylesConfig } from 'react-select';
 
-import { Button, DateInput, DateRangePresets } from '@/components';
+import { Button, DateInput, DateRangePresets, LoadingSpinner } from '@/components';
 import {
   useGetAzmapBanksQuery,
   useGetAzmapCitiesQuery,
@@ -276,7 +276,7 @@ const AzmapPage: React.FC = () => {
     }
     return out;
   }, [extraFilters]);
-  const { data, isLoading, isError } = useGetAzmapFilterQuery({
+  const { data, isLoading, isError, isFetching } = useGetAzmapFilterQuery({
     ...(bankName ? { BankName: bankName } : {}),
     ...(sourceCity ? { SourceCity: sourceCity } : {}),
     ...(sourceCityClean ? { SourceCityClean: sourceCityClean } : {}),
@@ -299,6 +299,8 @@ const AzmapPage: React.FC = () => {
     },
     { skip: mapMode !== 'heatmap' || hasHeatmapFullFilterOverride }
   );
+  const isUpdating =
+    isFetching || (mapMode === 'heatmap' && !hasHeatmapFullFilterOverride && isHeatmapFetching);
   const rows = data?.items ?? [];
 
   useEffect(() => {
@@ -830,6 +832,29 @@ const AzmapPage: React.FC = () => {
       {isError && <PageError />}
       {!isLoading && !isError && (
         <>
+          {isUpdating && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/18 backdrop-blur-[1px]"
+            >
+              <div
+                className={[
+                  'flex items-center gap-3 rounded-xl border px-4 py-3 shadow-xl',
+                  isDark
+                    ? 'border-slate-700 bg-slate-950/95 text-slate-100'
+                    : 'border-slate-200 bg-white/95 text-slate-900',
+                ].join(' ')}
+              >
+                <LoadingSpinner
+                  size="md"
+                  className={isDark ? 'text-emerald-300' : 'text-emerald-600'}
+                />
+                <span className="text-sm font-medium">Filterlər tətbiq olunur...</span>
+              </div>
+            </div>
+          )}
+
           <div
             aria-hidden={!filterDrawerOpen}
             className="fixed inset-0 z-[110] h-dvh transition pointer-events-none"
@@ -1041,13 +1066,14 @@ const AzmapPage: React.FC = () => {
                   size="sm"
                   className={outlineButtonClass}
                   disabled={
-                    !hasActiveFilters &&
-                    !draftBankName &&
-                    !draftSourceCity &&
-                    !draftSourceCityClean &&
-                    draftStartDate === defaultRange.dateFrom &&
-                    draftEndDate === defaultRange.dateTo &&
-                    !Object.values(draftExtraFilters).some(Boolean)
+                    (!hasActiveFilters &&
+                      !draftBankName &&
+                      !draftSourceCity &&
+                      !draftSourceCityClean &&
+                      draftStartDate === defaultRange.dateFrom &&
+                      draftEndDate === defaultRange.dateTo &&
+                      !Object.values(draftExtraFilters).some(Boolean)) ||
+                    isUpdating
                   }
                   onClick={resetFilters}
                 >
@@ -1058,6 +1084,7 @@ const AzmapPage: React.FC = () => {
                   type="button"
                   size="sm"
                   className="bg-emerald-600 text-white hover:bg-emerald-700"
+                  disabled={isUpdating}
                   onClick={applyFilters}
                 >
                   Təsdiq et

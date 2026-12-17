@@ -275,13 +275,6 @@ function ensureSelectedOption(
   ]);
 }
 
-function parseNumberFilter(value: string) {
-  const normalized = value.trim().replace(',', '.');
-  if (!normalized) return undefined;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
 function normalizeHeatmapResponse(
   heatmap: WorldmapHeatmapResponse | undefined,
   countryPoints: CountryPoint[]
@@ -381,8 +374,6 @@ const WorldmapPage: React.FC = () => {
   const [paymentSystem, setPaymentSystem] = useState('');
   const [isIssuing, setIsIssuing] = useState<boolean | null>(null);
   const [isAcquiring, setIsAcquiring] = useState<boolean | null>(null);
-  const [totalAmountFilter, setTotalAmountFilter] = useState('');
-  const [totalCountFilter, setTotalCountFilter] = useState('');
   const defaultRange = useMemo(() => getLast12CompletedMonthsRange(), []);
   const [metric, setMetric] = useState<Metric>('turnover');
   const { unit: amountUnit, setUnit: setAmountUnit } = usePersistedAmountUnit(
@@ -400,8 +391,6 @@ const WorldmapPage: React.FC = () => {
   const [draftPaymentSystem, setDraftPaymentSystem] = useState('');
   const [draftIsIssuing, setDraftIsIssuing] = useState<boolean | null>(null);
   const [draftIsAcquiring, setDraftIsAcquiring] = useState<boolean | null>(null);
-  const [draftTotalAmountFilter, setDraftTotalAmountFilter] = useState('');
-  const [draftTotalCountFilter, setDraftTotalCountFilter] = useState('');
   const [draftStartDate, setDraftStartDate] = useState(defaultRange.dateFrom);
   const [draftEndDate, setDraftEndDate] = useState(defaultRange.dateTo);
   const [draftExtraFilters, setDraftExtraFilters] = useState<Partial<Record<WorldExtraKey, string>>>({});
@@ -421,8 +410,6 @@ const WorldmapPage: React.FC = () => {
     SelectOption[]
   >([]);
   const [viewState, setViewState] = useState<WorldMapViewState>(INITIAL_VIEW_STATE);
-  const totalAmountNumber = parseNumberFilter(totalAmountFilter);
-  const totalCountNumber = parseNumberFilter(totalCountFilter);
   const { data: worldFilterOptions, isLoading: worldExtraLoading } =
     useGetWorldmapFilterOptionsQuery();
   const activeExtraParams = useMemo(() => {
@@ -443,8 +430,6 @@ const WorldmapPage: React.FC = () => {
     ...(paymentSystem ? { PaymentSystem: paymentSystem } : {}),
     ...(isIssuing != null ? { IsIssuing: isIssuing } : {}),
     ...(isAcquiring != null ? { IsAcquiring: isAcquiring } : {}),
-    ...(totalAmountNumber != null ? { TotalAmount: totalAmountNumber } : {}),
-    ...(totalCountNumber != null ? { TotalCount: totalCountNumber } : {}),
     ...activeExtraParams,
   });
   const hasHeatmapFullFilterOverride = Boolean(
@@ -456,8 +441,6 @@ const WorldmapPage: React.FC = () => {
       paymentSystem ||
       isIssuing != null ||
       isAcquiring != null ||
-      totalAmountNumber != null ||
-      totalCountNumber != null ||
       Object.keys(activeExtraParams).length > 0
   );
   const {
@@ -496,8 +479,6 @@ const WorldmapPage: React.FC = () => {
     setDraftPaymentSystem(paymentSystem);
     setDraftIsIssuing(isIssuing);
     setDraftIsAcquiring(isAcquiring);
-    setDraftTotalAmountFilter(totalAmountFilter);
-    setDraftTotalCountFilter(totalCountFilter);
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
     setDraftExtraFilters(extraFilters);
@@ -523,8 +504,6 @@ const WorldmapPage: React.FC = () => {
     startDate,
     targetCountry,
     targetCountryCategory,
-    totalAmountFilter,
-    totalCountFilter,
   ]);
 
   useEffect(() => {
@@ -1263,8 +1242,6 @@ const WorldmapPage: React.FC = () => {
       paymentSystem ||
       isIssuing != null ||
       isAcquiring != null ||
-      totalAmountFilter ||
-      totalCountFilter ||
       startDate !== defaultRange.dateFrom ||
       endDate !== defaultRange.dateTo ||
       Object.values(extraFilters).some(Boolean)
@@ -1278,8 +1255,6 @@ const WorldmapPage: React.FC = () => {
       draftPaymentSystem ||
       draftIsIssuing != null ||
       draftIsAcquiring != null ||
-      draftTotalAmountFilter ||
-      draftTotalCountFilter ||
       draftStartDate !== defaultRange.dateFrom ||
       draftEndDate !== defaultRange.dateTo ||
       Object.values(draftExtraFilters).some(Boolean)
@@ -1300,8 +1275,6 @@ const WorldmapPage: React.FC = () => {
     setPaymentSystem('');
     setIsIssuing(null);
     setIsAcquiring(null);
-    setTotalAmountFilter('');
-    setTotalCountFilter('');
     setStartDate(defaultRange.dateFrom);
     setEndDate(defaultRange.dateTo);
     setExtraFilters({});
@@ -1313,8 +1286,6 @@ const WorldmapPage: React.FC = () => {
     setDraftPaymentSystem('');
     setDraftIsIssuing(null);
     setDraftIsAcquiring(null);
-    setDraftTotalAmountFilter('');
-    setDraftTotalCountFilter('');
     setDraftStartDate(defaultRange.dateFrom);
     setDraftEndDate(defaultRange.dateTo);
     setDraftExtraFilters({});
@@ -1333,8 +1304,6 @@ const WorldmapPage: React.FC = () => {
       draftPaymentSystem !== paymentSystem ||
       draftIsIssuing !== isIssuing ||
       draftIsAcquiring !== isAcquiring ||
-      draftTotalAmountFilter !== totalAmountFilter ||
-      draftTotalCountFilter !== totalCountFilter ||
       draftStartDate !== startDate ||
       draftEndDate !== endDate ||
       extraChanged;
@@ -1354,8 +1323,6 @@ const WorldmapPage: React.FC = () => {
     setPaymentSystem(draftPaymentSystem);
     setIsIssuing(draftIsIssuing);
     setIsAcquiring(draftIsAcquiring);
-    setTotalAmountFilter(draftTotalAmountFilter);
-    setTotalCountFilter(draftTotalCountFilter);
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
     setExtraFilters(draftExtraFilters);
@@ -1640,32 +1607,6 @@ const WorldmapPage: React.FC = () => {
                       value={selectedTargetCountryCategory}
                     />
                   </label>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Məbləğ</span>
-                      <input
-                        className={inputClass}
-                        inputMode="decimal"
-                        placeholder="Məs: 1000"
-                        value={draftTotalAmountFilter}
-                        onChange={(event) =>
-                          setDraftTotalAmountFilter(event.target.value)
-                        }
-                      />
-                    </label>
-
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Say</span>
-                      <input
-                        className={inputClass}
-                        inputMode="numeric"
-                        placeholder="Məs: 25"
-                        value={draftTotalCountFilter}
-                        onChange={(event) => setDraftTotalCountFilter(event.target.value)}
-                      />
-                    </label>
-                  </div>
 
                   {WORLD_EXTRA_FILTER_FIELDS.map((field) => {
                     const options = worldExtraFieldOptions[field.key] ?? [];

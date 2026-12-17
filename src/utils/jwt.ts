@@ -12,12 +12,11 @@ function decodeBase64Url(input: string): string | null {
   }
 }
 
-export function isAccessTokenExpired(
+export function getAccessTokenExpiryMs(
   accessToken?: string | null,
   expireDate?: Date | string | null,
-  clockSkewSeconds = 10,
-): boolean {
-  if (!accessToken) return true;
+): number | null {
+  if (!accessToken) return null;
 
   const parts = accessToken.split('.');
   if (parts.length === 3) {
@@ -26,8 +25,7 @@ export function isAccessTokenExpired(
       try {
         const payload = JSON.parse(decoded) as { exp?: unknown };
         if (typeof payload.exp === 'number' && Number.isFinite(payload.exp)) {
-          const nowSeconds = Date.now() / 1000;
-          return payload.exp <= nowSeconds + clockSkewSeconds;
+          return payload.exp * 1000;
         }
       } catch {
         // Fallback to expireDate below
@@ -38,9 +36,31 @@ export function isAccessTokenExpired(
   if (expireDate) {
     const ms = new Date(expireDate).getTime();
     if (Number.isFinite(ms)) {
-      return ms <= Date.now() + clockSkewSeconds * 1000;
+      return ms;
     }
   }
 
-  return false;
+  return null;
+}
+
+export function getAccessTokenRemainingMs(
+  accessToken?: string | null,
+  expireDate?: Date | string | null,
+  clockSkewSeconds = 10,
+): number | null {
+  if (!accessToken) return null;
+  const expiryMs = getAccessTokenExpiryMs(accessToken, expireDate);
+  if (expiryMs === null) return null;
+  return Math.max(0, expiryMs - Date.now() - clockSkewSeconds * 1000);
+}
+
+export function isAccessTokenExpired(
+  accessToken?: string | null,
+  expireDate?: Date | string | null,
+  clockSkewSeconds = 10,
+): boolean {
+  if (!accessToken) return true;
+  const expiryMs = getAccessTokenExpiryMs(accessToken, expireDate);
+  if (expiryMs === null) return false;
+  return expiryMs <= Date.now() + clockSkewSeconds * 1000;
 }

@@ -21,6 +21,7 @@ export function AppShell({ children }: Props) {
 
   const authData = useSelector((s: RootState) => s.auth?.data);
   const accessToken = authData?.accessToken;
+  const refreshToken = authData?.refreshToken;
   const tokenExpired = isAccessTokenExpired(
     accessToken,
     authData?.accessTokenExpireDate,
@@ -31,16 +32,16 @@ export function AppShell({ children }: Props) {
     });
 
   useEffect(() => {
-    if (tokenExpired || isAuthError) {
+    if ((tokenExpired && !refreshToken) || isAuthError) {
       dispatch(logout());
       return;
     }
     if (profileUser) {
       dispatch(setAuthUser(profileUser));
     }
-  }, [profileUser, tokenExpired, isAuthError, dispatch]);
+  }, [profileUser, tokenExpired, refreshToken, isAuthError, dispatch]);
 
-  if (!accessToken || tokenExpired || isAuthError) {
+  if (!accessToken || (tokenExpired && !refreshToken) || isAuthError) {
     return null;
   }
 

@@ -3,11 +3,11 @@ import type { MiddlewareAPI, Middleware } from '@reduxjs/toolkit';
 import { isRejectedWithValue } from '@reduxjs/toolkit';
 import { toast } from '@/hooks/useToast';
 import { parseApiErrorMessage, parseApiErrorStatusCode } from '@/utils/api-error';
-
-import { logout } from '@/store/features/auth.slice';
+import { handleSessionExpired } from '@/utils/fetchBaseQuery';
 
 type RejectedPayload = {
-  status?: number;
+  status?: number | string;
+  originalStatus?: number;
   data?: unknown;
 };
 
@@ -20,6 +20,19 @@ export const ErrorMiddleware: Middleware =
       const data = payload?.data;
       const errorMsg = action.error?.message as string | undefined;
       const endpointName = action.meta?.arg?.endpointName as string | undefined;
+      const httpStatus =
+        payload?.status === 'PARSING_ERROR'
+          ? payload?.originalStatus
+          : typeof payload?.status === 'number'
+            ? payload.status
+            : undefined;
+      const status = parseApiErrorStatusCode(data, httpStatus);
+      const isLoginMutation = endpointName === 'login';
+
+      if (status === 401 && !isLoginMutation) {
+        handleSessionExpired(api.dispatch);
+        return next(action);
+      }
 
       const apiMessage = parseApiErrorMessage(data);
       const description =
@@ -34,14 +47,6 @@ export const ErrorMiddleware: Middleware =
 
       if (!endpointName || !locallyHandledErrorEndpoints.has(endpointName)) {
         toast({ description, variant: 'destructive' });
-      }
-
-      const status = parseApiErrorStatusCode(data, payload?.status);
-      const isLoginMutation = endpointName === 'login';
-
-      if (status === 401 && !isLoginMutation) {
-        api.dispatch(logout());
-        window.location.replace('/login');
       }
     }
 

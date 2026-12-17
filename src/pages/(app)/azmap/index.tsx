@@ -219,7 +219,6 @@ const AZ_EXTRA_FILTER_FIELDS = [
   { key: 'Mcc', optKey: 'mccs', label: 'MCC', placeholder: 'Bütün MCC-lər' },
   { key: 'IsAcquiringCategory', optKey: 'isAcquiringCategories', label: 'Acquiring kateqoriyası', placeholder: 'Bütün kateqoriyalar' },
   { key: 'TargetBankName', optKey: 'targetBankNames', label: 'Hədəf bank', placeholder: 'Bütün hədəf banklar' },
-  { key: 'SourceBankName', optKey: 'sourceBankNames', label: 'Mənbə bank', placeholder: 'Bütün mənbə banklar' },
   { key: 'TargetCity', optKey: 'targetCities', label: 'Hədəf şəhər', placeholder: 'Bütün hədəf şəhərlər' },
   { key: 'PaymentSystem', optKey: 'paymentSystems', label: 'Ödəniş sistemi', placeholder: 'Bütün ödəniş sistemləri' },
 ] as const;

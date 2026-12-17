@@ -383,10 +383,6 @@ const WorldmapPage: React.FC = () => {
   const [isAcquiring, setIsAcquiring] = useState<boolean | null>(null);
   const [totalAmountFilter, setTotalAmountFilter] = useState('');
   const [totalCountFilter, setTotalCountFilter] = useState('');
-  const [sourceLatitudeFilter, setSourceLatitudeFilter] = useState('');
-  const [sourceLongitudeFilter, setSourceLongitudeFilter] = useState('');
-  const [targetLatitudeFilter, setTargetLatitudeFilter] = useState('');
-  const [targetLongitudeFilter, setTargetLongitudeFilter] = useState('');
   const defaultRange = useMemo(() => getLast12CompletedMonthsRange(), []);
   const [metric, setMetric] = useState<Metric>('turnover');
   const { unit: amountUnit, setUnit: setAmountUnit } = usePersistedAmountUnit(
@@ -406,10 +402,6 @@ const WorldmapPage: React.FC = () => {
   const [draftIsAcquiring, setDraftIsAcquiring] = useState<boolean | null>(null);
   const [draftTotalAmountFilter, setDraftTotalAmountFilter] = useState('');
   const [draftTotalCountFilter, setDraftTotalCountFilter] = useState('');
-  const [draftSourceLatitudeFilter, setDraftSourceLatitudeFilter] = useState('');
-  const [draftSourceLongitudeFilter, setDraftSourceLongitudeFilter] = useState('');
-  const [draftTargetLatitudeFilter, setDraftTargetLatitudeFilter] = useState('');
-  const [draftTargetLongitudeFilter, setDraftTargetLongitudeFilter] = useState('');
   const [draftStartDate, setDraftStartDate] = useState(defaultRange.dateFrom);
   const [draftEndDate, setDraftEndDate] = useState(defaultRange.dateTo);
   const [draftExtraFilters, setDraftExtraFilters] = useState<Partial<Record<WorldExtraKey, string>>>({});
@@ -431,10 +423,6 @@ const WorldmapPage: React.FC = () => {
   const [viewState, setViewState] = useState<WorldMapViewState>(INITIAL_VIEW_STATE);
   const totalAmountNumber = parseNumberFilter(totalAmountFilter);
   const totalCountNumber = parseNumberFilter(totalCountFilter);
-  const sourceLatitudeNumber = parseNumberFilter(sourceLatitudeFilter);
-  const sourceLongitudeNumber = parseNumberFilter(sourceLongitudeFilter);
-  const targetLatitudeNumber = parseNumberFilter(targetLatitudeFilter);
-  const targetLongitudeNumber = parseNumberFilter(targetLongitudeFilter);
   const { data: worldFilterOptions, isLoading: worldExtraLoading } =
     useGetWorldmapFilterOptionsQuery();
   const activeExtraParams = useMemo(() => {
@@ -457,10 +445,6 @@ const WorldmapPage: React.FC = () => {
     ...(isAcquiring != null ? { IsAcquiring: isAcquiring } : {}),
     ...(totalAmountNumber != null ? { TotalAmount: totalAmountNumber } : {}),
     ...(totalCountNumber != null ? { TotalCount: totalCountNumber } : {}),
-    ...(sourceLatitudeNumber != null ? { SourceLatitude: sourceLatitudeNumber } : {}),
-    ...(sourceLongitudeNumber != null ? { SourceLongitude: sourceLongitudeNumber } : {}),
-    ...(targetLatitudeNumber != null ? { TargetLatitude: targetLatitudeNumber } : {}),
-    ...(targetLongitudeNumber != null ? { TargetLongitude: targetLongitudeNumber } : {}),
     ...activeExtraParams,
   });
   const hasHeatmapFullFilterOverride = Boolean(
@@ -474,10 +458,6 @@ const WorldmapPage: React.FC = () => {
       isAcquiring != null ||
       totalAmountNumber != null ||
       totalCountNumber != null ||
-      sourceLatitudeNumber != null ||
-      sourceLongitudeNumber != null ||
-      targetLatitudeNumber != null ||
-      targetLongitudeNumber != null ||
       Object.keys(activeExtraParams).length > 0
   );
   const {
@@ -518,10 +498,6 @@ const WorldmapPage: React.FC = () => {
     setDraftIsAcquiring(isAcquiring);
     setDraftTotalAmountFilter(totalAmountFilter);
     setDraftTotalCountFilter(totalCountFilter);
-    setDraftSourceLatitudeFilter(sourceLatitudeFilter);
-    setDraftSourceLongitudeFilter(sourceLongitudeFilter);
-    setDraftTargetLatitudeFilter(targetLatitudeFilter);
-    setDraftTargetLongitudeFilter(targetLongitudeFilter);
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
     setDraftExtraFilters(extraFilters);
@@ -544,13 +520,9 @@ const WorldmapPage: React.FC = () => {
     paymentSystem,
     sourceCountry,
     sourceCountryCategory,
-    sourceLatitudeFilter,
-    sourceLongitudeFilter,
     startDate,
     targetCountry,
     targetCountryCategory,
-    targetLatitudeFilter,
-    targetLongitudeFilter,
     totalAmountFilter,
     totalCountFilter,
   ]);
@@ -1293,10 +1265,6 @@ const WorldmapPage: React.FC = () => {
       isAcquiring != null ||
       totalAmountFilter ||
       totalCountFilter ||
-      sourceLatitudeFilter ||
-      sourceLongitudeFilter ||
-      targetLatitudeFilter ||
-      targetLongitudeFilter ||
       startDate !== defaultRange.dateFrom ||
       endDate !== defaultRange.dateTo ||
       Object.values(extraFilters).some(Boolean)
@@ -1312,10 +1280,6 @@ const WorldmapPage: React.FC = () => {
       draftIsAcquiring != null ||
       draftTotalAmountFilter ||
       draftTotalCountFilter ||
-      draftSourceLatitudeFilter ||
-      draftSourceLongitudeFilter ||
-      draftTargetLatitudeFilter ||
-      draftTargetLongitudeFilter ||
       draftStartDate !== defaultRange.dateFrom ||
       draftEndDate !== defaultRange.dateTo ||
       Object.values(draftExtraFilters).some(Boolean)
@@ -1338,10 +1302,6 @@ const WorldmapPage: React.FC = () => {
     setIsAcquiring(null);
     setTotalAmountFilter('');
     setTotalCountFilter('');
-    setSourceLatitudeFilter('');
-    setSourceLongitudeFilter('');
-    setTargetLatitudeFilter('');
-    setTargetLongitudeFilter('');
     setStartDate(defaultRange.dateFrom);
     setEndDate(defaultRange.dateTo);
     setExtraFilters({});
@@ -1355,10 +1315,6 @@ const WorldmapPage: React.FC = () => {
     setDraftIsAcquiring(null);
     setDraftTotalAmountFilter('');
     setDraftTotalCountFilter('');
-    setDraftSourceLatitudeFilter('');
-    setDraftSourceLongitudeFilter('');
-    setDraftTargetLatitudeFilter('');
-    setDraftTargetLongitudeFilter('');
     setDraftStartDate(defaultRange.dateFrom);
     setDraftEndDate(defaultRange.dateTo);
     setDraftExtraFilters({});
@@ -1379,10 +1335,6 @@ const WorldmapPage: React.FC = () => {
       draftIsAcquiring !== isAcquiring ||
       draftTotalAmountFilter !== totalAmountFilter ||
       draftTotalCountFilter !== totalCountFilter ||
-      draftSourceLatitudeFilter !== sourceLatitudeFilter ||
-      draftSourceLongitudeFilter !== sourceLongitudeFilter ||
-      draftTargetLatitudeFilter !== targetLatitudeFilter ||
-      draftTargetLongitudeFilter !== targetLongitudeFilter ||
       draftStartDate !== startDate ||
       draftEndDate !== endDate ||
       extraChanged;
@@ -1404,10 +1356,6 @@ const WorldmapPage: React.FC = () => {
     setIsAcquiring(draftIsAcquiring);
     setTotalAmountFilter(draftTotalAmountFilter);
     setTotalCountFilter(draftTotalCountFilter);
-    setSourceLatitudeFilter(draftSourceLatitudeFilter);
-    setSourceLongitudeFilter(draftSourceLongitudeFilter);
-    setTargetLatitudeFilter(draftTargetLatitudeFilter);
-    setTargetLongitudeFilter(draftTargetLongitudeFilter);
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
     setExtraFilters(draftExtraFilters);
@@ -1715,62 +1663,6 @@ const WorldmapPage: React.FC = () => {
                         placeholder="Məs: 25"
                         value={draftTotalCountFilter}
                         onChange={(event) => setDraftTotalCountFilter(event.target.value)}
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Mənbə enliyi</span>
-                      <input
-                        className={inputClass}
-                        inputMode="decimal"
-                        placeholder="Latitude"
-                        value={draftSourceLatitudeFilter}
-                        onChange={(event) =>
-                          setDraftSourceLatitudeFilter(event.target.value)
-                        }
-                      />
-                    </label>
-
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Mənbə uzunluğu</span>
-                      <input
-                        className={inputClass}
-                        inputMode="decimal"
-                        placeholder="Longitude"
-                        value={draftSourceLongitudeFilter}
-                        onChange={(event) =>
-                          setDraftSourceLongitudeFilter(event.target.value)
-                        }
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Hədəf enliyi</span>
-                      <input
-                        className={inputClass}
-                        inputMode="decimal"
-                        placeholder="Latitude"
-                        value={draftTargetLatitudeFilter}
-                        onChange={(event) =>
-                          setDraftTargetLatitudeFilter(event.target.value)
-                        }
-                      />
-                    </label>
-
-                    <label className="space-y-1.5 text-sm font-medium">
-                      <span className={mutedText}>Hədəf uzunluğu</span>
-                      <input
-                        className={inputClass}
-                        inputMode="decimal"
-                        placeholder="Longitude"
-                        value={draftTargetLongitudeFilter}
-                        onChange={(event) =>
-                          setDraftTargetLongitudeFilter(event.target.value)
-                        }
                       />
                     </label>
                   </div>

@@ -55,7 +55,6 @@ function CardDashboardContent() {
         {/* 5 — Artma / azalma tendensiyası: trend */}
         <TrendChart
           data={data.trendData}
-          alerts={data.alerts}
           metric={metric}
           metricLabel={metricLabel}
           hasForecast={data.hasForecast}

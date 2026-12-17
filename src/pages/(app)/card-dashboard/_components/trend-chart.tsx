@@ -1,4 +1,3 @@
-import { AlertTriangle } from 'lucide-react';
 import {
   Area,
   CartesianGrid,
@@ -12,12 +11,11 @@ import {
 
 import { useShellTheme } from '@/widgets/app-shell/shell-theme-context';
 import { useAmountUnit } from '../_context/amount-unit-context';
-import type { AlertItem, Metric, TrendDatum } from '../_types';
+import type { Metric, TrendDatum } from '../_types';
 import {
   buildMetricAxisTicks,
   formatMetricExactValue,
   formatMetricValue,
-  formatPct,
   getMetricUnitTag,
   mutedText,
   type AmountUnit,
@@ -26,7 +24,6 @@ import { ChartCard } from './chart-card';
 
 type TrendChartProps = {
   data: TrendDatum[];
-  alerts: AlertItem[];
   metric: Metric;
   metricLabel: string;
   hasForecast: boolean;
@@ -73,7 +70,6 @@ function TrendTooltip({
 
 export function TrendChart({
   data,
-  alerts,
   metric,
   metricLabel,
   hasForecast,
@@ -140,28 +136,6 @@ export function TrendChart({
       empty={data.length === 0}
       className={className}
     >
-      {alerts.length > 0 && (
-        <div className="mb-3 space-y-1.5">
-          {alerts.map((alert) => (
-            <div
-              key={alert.label}
-              className={[
-                'flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold',
-                alert.changePct >= 0
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                  : 'border-red-500/40 bg-red-500/10 text-red-500',
-              ].join(' ')}
-            >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              <span>
-                {alert.label}: {alert.changePct >= 0 ? '+' : ''}
-                {formatPct(alert.changePct)} dəyişmə
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 16, left: 4, bottom: 0 }}>

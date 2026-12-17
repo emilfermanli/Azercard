@@ -185,14 +185,14 @@ export const FILTER_FIELDS: AcquiringFilterField[] = [
     key: 'targetBankName',
     apiKey: 'TargetBankNames',
     optionsKey: 'targetBanks',
-    label: 'Target bank',
+    label: 'Source bank',
     placeholder: 'Bütün banklar',
   },
   {
     key: 'sourceBankName',
     apiKey: 'SourceBankNames',
     optionsKey: 'sourceBanks',
-    label: 'Source bank',
+    label: 'Target bank',
     placeholder: 'Bütün banklar',
   },
   {

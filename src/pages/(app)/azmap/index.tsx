@@ -242,13 +242,11 @@ const AzmapPage: React.FC = () => {
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [bankName, setBankName] = useState('');
   const [sourceCity, setSourceCity] = useState('');
-  const [sourceCityClean, setSourceCityClean] = useState('');
   const [startDate, setStartDate] = useState(defaultRange.dateFrom);
   const [endDate, setEndDate] = useState(defaultRange.dateTo);
   const [extraFilters, setExtraFilters] = useState<Partial<Record<AzExtraKey, string>>>({});
   const [draftBankName, setDraftBankName] = useState('');
   const [draftSourceCity, setDraftSourceCity] = useState('');
-  const [draftSourceCityClean, setDraftSourceCityClean] = useState('');
   const [draftStartDate, setDraftStartDate] = useState(defaultRange.dateFrom);
   const [draftEndDate, setDraftEndDate] = useState(defaultRange.dateTo);
   const [draftExtraFilters, setDraftExtraFilters] = useState<Partial<Record<AzExtraKey, string>>>({});
@@ -257,12 +255,11 @@ const AzmapPage: React.FC = () => {
     if (filterDrawerOpen) {
       setDraftBankName(bankName);
       setDraftSourceCity(sourceCity);
-      setDraftSourceCityClean(sourceCityClean);
       setDraftStartDate(startDate);
       setDraftEndDate(endDate);
       setDraftExtraFilters(extraFilters);
     }
-  }, [filterDrawerOpen, bankName, sourceCity, sourceCityClean, startDate, endDate, extraFilters]);
+  }, [filterDrawerOpen, bankName, sourceCity, startDate, endDate, extraFilters]);
 
   const [viewState, setViewState] = useState<MapViewState>(INITIAL_VIEW_STATE);
   const { data: banks = [], isLoading: banksLoading } = useGetAzmapBanksQuery();
@@ -278,13 +275,12 @@ const AzmapPage: React.FC = () => {
   const { data, isLoading, isError, isFetching } = useGetAzmapFilterQuery({
     ...(bankName ? { BankName: bankName } : {}),
     ...(sourceCity ? { SourceCity: sourceCity } : {}),
-    ...(sourceCityClean ? { SourceCityClean: sourceCityClean } : {}),
     ...(startDate ? { StartDate: startDate } : {}),
     ...(endDate ? { EndDate: endDate } : {}),
     ...activeExtraParams,
   });
   const hasHeatmapFullFilterOverride = Boolean(
-    sourceCityClean || endDate || Object.keys(activeExtraParams).length > 0
+    endDate || Object.keys(activeExtraParams).length > 0
   );
   const {
     data: heatmapData,
@@ -505,13 +501,10 @@ const AzmapPage: React.FC = () => {
     bankOptions.find((item) => item.value === draftBankName) ?? null;
   const selectedDraftCity =
     cityOptions.find((item) => item.value === draftSourceCity) ?? null;
-  const selectedDraftRegion =
-    cityOptions.find((item) => item.value === draftSourceCityClean) ?? null;
 
   const hasActiveFilters = Boolean(
     bankName ||
       sourceCity ||
-      sourceCityClean ||
       startDate !== defaultRange.dateFrom ||
       endDate !== defaultRange.dateTo ||
       Object.values(extraFilters).some(Boolean)
@@ -795,13 +788,11 @@ const AzmapPage: React.FC = () => {
   const resetFilters = () => {
     setBankName('');
     setSourceCity('');
-    setSourceCityClean('');
     setStartDate(defaultRange.dateFrom);
     setEndDate(defaultRange.dateTo);
     setExtraFilters({});
     setDraftBankName('');
     setDraftSourceCity('');
-    setDraftSourceCityClean('');
     setDraftStartDate(defaultRange.dateFrom);
     setDraftEndDate(defaultRange.dateTo);
     setDraftExtraFilters({});
@@ -811,7 +802,6 @@ const AzmapPage: React.FC = () => {
   const applyFilters = () => {
     setBankName(draftBankName);
     setSourceCity(draftSourceCity);
-    setSourceCityClean(draftSourceCityClean);
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
     setExtraFilters(draftExtraFilters);
@@ -923,7 +913,7 @@ const AzmapPage: React.FC = () => {
                   <div>
                     <h2 className="font-semibold">Filterlər</h2>
                     <p className={['text-sm', mutedText].join(' ')}>
-                      Bank, şəhər, region və ay üzrə süzün.
+                      Bank, şəhər və ay üzrə süzün.
                     </p>
                   </div>
                 </div>
@@ -975,23 +965,6 @@ const AzmapPage: React.FC = () => {
                       placeholder="Bütün şəhərlər"
                       styles={selectStyles}
                       value={selectedDraftCity}
-                    />
-                  </label>
-
-                  <label className="space-y-1.5 text-sm font-medium">
-                    <span className={mutedText}>Region</span>
-                    <Select
-                      inputId="azmap-filter-region"
-                      isClearable
-                      isLoading={citiesLoading}
-                      noOptionsMessage={() => 'Region tapılmadı'}
-                      onChange={(option: SingleValue<SelectOption>) =>
-                        setDraftSourceCityClean(option?.value ?? '')
-                      }
-                      options={cityOptions}
-                      placeholder="Bütün regionlar"
-                      styles={selectStyles}
-                      value={selectedDraftRegion}
                     />
                   </label>
 
@@ -1068,7 +1041,6 @@ const AzmapPage: React.FC = () => {
                     (!hasActiveFilters &&
                       !draftBankName &&
                       !draftSourceCity &&
-                      !draftSourceCityClean &&
                       draftStartDate === defaultRange.dateFrom &&
                       draftEndDate === defaultRange.dateTo &&
                       !Object.values(draftExtraFilters).some(Boolean)) ||

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useGetAcquiringFilterOptionsQuery } from '@/services/acquiring-device.service';
+import { useGetAzmapCitiesQuery } from '@/services/azmap.service';
 import type { AcquiringApiFilters } from '@/types/acquiring-device.type';
 import { getLast12CompletedMonthsRange } from '@/utils/default-date-range';
 import { FILTER_FIELDS, type AcquiringFilterKey } from '../_constants';
@@ -32,6 +33,7 @@ function toOptions(values: string[] = []): SelectOption[] {
  */
 export function useAcquiringFilters() {
   const { data: filterOptions } = useGetAcquiringFilterOptionsQuery();
+  const { data: azmapCities = [] } = useGetAzmapCitiesQuery();
   const minInput = toDateInput(filterOptions?.minDate);
   const maxInput = toDateInput(filterOptions?.maxDate);
   const defaultRange = useMemo(
@@ -76,10 +78,13 @@ export function useAcquiringFilters() {
   const options = useMemo(() => {
     const out = {} as Record<AcquiringFilterKey, SelectOption[]>;
     for (const field of FILTER_FIELDS) {
-      out[field.key] = toOptions(filterOptions?.[field.optionsKey]);
+      out[field.key] =
+        field.key === 'targetCity'
+          ? toOptions(azmapCities.length ? azmapCities : filterOptions?.targetCities)
+          : toOptions(filterOptions?.[field.optionsKey]);
     }
     return out;
-  }, [filterOptions]);
+  }, [filterOptions, azmapCities]);
 
   const selected = useMemo(() => {
     const out = {} as Record<AcquiringFilterKey, SelectOption[]>;

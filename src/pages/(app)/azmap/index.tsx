@@ -475,9 +475,12 @@ const AzmapPage: React.FC = () => {
     () => rows.reduce((sum, item) => sum + item.totalCount, 0),
     [rows]
   );
-  const uniqueBanks = useMemo(
-    () => new Set(rows.map((item) => item.bankName).filter(Boolean)).size,
-    [rows]
+  const averageAmount = useMemo(
+    () =>
+      totalOperations > 0 && Number.isFinite(totalAmount)
+        ? totalAmount / totalOperations
+        : null,
+    [totalAmount, totalOperations]
   );
   const bankOptions = useMemo<SelectOption[]>(
     () => banks.filter(Boolean).map((item) => ({ label: item, value: item })),
@@ -1126,30 +1129,26 @@ const AzmapPage: React.FC = () => {
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
-              label={metric === 'average' ? 'Ortalama məbləğ' : 'Ümumi məbləğ'}
-              value={
-                metric === 'average'
-                  ? formatMetricValue(
-                      totalOperations > 0 ? totalAmount / totalOperations : 0,
-                      'average',
-                      amountUnit
-                    )
-                  : formatMetricValue(totalAmount, 'turnover', amountUnit)
-              }
-              title={
-                metric === 'average'
-                  ? formatExactAmount(
-                      totalOperations > 0 ? totalAmount / totalOperations : 0
-                    )
-                  : formatExactAmount(totalAmount)
-              }
+              label="Ümumi məbləğ"
+              value={formatMetricValue(totalAmount, 'turnover', amountUnit)}
+              title={formatExactAmount(totalAmount)}
             />
             <StatCard
               label="Əməliyyat sayı"
               value={formatCountByUnit(totalOperations, amountUnit)}
               title={formatCount(totalOperations)}
             />
-            <StatCard label="Aktiv bank" value={formatNumber(uniqueBanks)} />
+            <StatCard
+              label="Ortalama məbləğ"
+              value={
+                averageAmount == null
+                  ? '—'
+                  : formatMetricValue(averageAmount, 'average', amountUnit)
+              }
+              title={
+                averageAmount == null ? '—' : formatExactAmount(averageAmount)
+              }
+            />
           </div>
 
           <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
